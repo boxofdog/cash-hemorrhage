@@ -1672,6 +1672,27 @@ button.budget-link-btn.budget-link-btn:hover {
   box-shadow: 0 0 10px color-mix(in srgb, var(--text-error, #e05c5c) 35%, transparent);
 }
 
+/* A goal kept in checking when checking holds less than what's set aside in it:
+   an unfilled, dashed red line. After the sheen rules above, and more specific,
+   so it wins over them. */
+.budget-progress-track.budget-progress-short {
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--text-error, #e05c5c);
+}
+
+.budget-progress-track.budget-progress-short .budget-progress-fill,
+.budget-progress-track.budget-progress-short .budget-progress-done {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--text-error, #e05c5c) 0 6px,
+    transparent 6px 10px
+  );
+  box-shadow: none;
+}
+
+.budget-short-note { color: var(--text-error, #e05c5c); }
+
 /* ============================================================
    Misc refinement
    ============================================================ */

@@ -46,7 +46,8 @@ savings focus**.
   payments and closing out a loan.
 - **Bills and subscriptions.** Fixed bills, subscription audit, and matching of
   bank transactions to the bills they pay.
-- **Savings goals.** Goals can be linked to a savings account.
+- **Savings goals.** Goals can be linked to a savings account, or set aside
+  by hand inside your checking account.
 - **Sinking funds.** Set aside a monthly bill like rent a little each
   paycheck, so all of it is there on the day. Each check's share comes off
   what you can spend. Link a savings account and transfers into it count as

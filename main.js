@@ -4222,14 +4222,62 @@ function earmarkedSavings(goals) {
     (goals || []).reduce(
       (sum, g) =>
         sum +
-        // A sinking fund's hold is worked out from its schedule, not from logged
-        // contributions, so counting them here would hold the money back twice.
-        (isSinkingFund(g) ? [] : g.contributions || [])
-          .filter((c) => !c.linked_tx_id && c.amount > 0)
-          .reduce((s, c) => s + c.amount, 0),
+        // A goal kept in checking is held back for what it has saved. There's no
+        // transfer to match, so its money never leaves the balance.
+        (isCheckingGoal(g)
+          ? Math.max(0, Number(g.saved_amount) || 0)
+          : // A sinking fund's hold is worked out from its schedule, not from
+            // logged contributions, so counting them here would hold the money
+            // back twice.
+            (isSinkingFund(g) ? [] : g.contributions || [])
+              .filter((c) => !c.linked_tx_id && c.amount > 0)
+              .reduce((s, c) => s + c.amount, 0)),
       0
     )
   );
+}
+
+// A goal whose money is set aside inside the checking account, by hand. A
+// checking account is where paychecks and bills pass through, so there's no
+// transfer to watch for: it's kept apart from `account_id`, which is how a goal
+// follows a savings account.
+function isCheckingGoal(goal) {
+  return !!goal && goal.in_checking === true && !isCappedFund(goal) && !isSinkingFund(goal);
+}
+
+// What's set aside in checking by goals kept there.
+function checkingGoalsHeld(goals) {
+  return round2((goals || []).filter(isCheckingGoal).reduce((s, g) => s + Math.max(0, Number(g.saved_amount) || 0), 0));
+}
+
+// A goal is in one place: a savings account it follows, or checking. Drops the
+// fields that don't apply.
+function tidyGoalPlacement(goal) {
+  if (!goal) return goal;
+  if (!goal.in_checking) delete goal.in_checking;
+  if (goal.in_checking || !goal.account_id) {
+    delete goal.account_id;
+    delete goal.track_from;
+  }
+  return goal;
+}
+
+// How far the checking account is below what's been set aside in it, for goals
+// kept there and for contributions not yet matched to a transfer. Zero when it
+// covers it, or when its balance isn't known.
+function checkingShortfall(goals, accounts) {
+  const held = earmarkedSavings(goals);
+  const cash = cashAccount(accounts);
+  const balance = cash && cash.current_balance != null ? Number(cash.current_balance) : null;
+  if (!(held > 0) || !Number.isFinite(balance)) return 0;
+  return round2(Math.max(0, held - balance));
+}
+
+// The places a goal can be kept: the savings accounts it can follow, and the
+// checking account the budget counts.
+function goalPlacementChoices(accounts, goals, goal = null) {
+  const cash = cashAccount(accounts);
+  return { accountChoices: goalAccountChoices(accounts, goals, goal), checkingChoice: cash ? { label: accountLabel(cash) } : null };
 }
 
 
@@ -12745,11 +12793,13 @@ class RenameSubscriptionModal extends Modal {
 class SavingsGoalModal extends Modal {
   // `accountChoices` is goalAccountChoices(...): the savings accounts this goal
   // may follow. With none, the account setting isn't shown at all.
-  constructor(app, onSubmit, existing = null, { accountChoices = [] } = {}) {
+  constructor(app, onSubmit, existing = null, { accountChoices = [], checkingChoice = null } = {}) {
     super(app);
     this.onSubmit = onSubmit;
     this.existing = existing;
     this.accountChoices = accountChoices || [];
+    // The checking account, as somewhere to set money aside by hand.
+    this.checkingChoice = checkingChoice;
   }
   onOpen() {
     const { contentEl } = this;
@@ -12762,7 +12812,8 @@ class SavingsGoalModal extends Modal {
       saved_amount: e ? String(e.saved_amount || 0) : "0",
       target_date: e ? e.target_date || "" : "",
       account_id: e ? e.account_id || "" : "",
-      track_from: e ? e.track_from || "" : ""
+      track_from: e ? e.track_from || "" : "",
+      in_checking: !!(e && e.in_checking === true)
     };
 
     new Setting(contentEl)
@@ -12790,8 +12841,13 @@ class SavingsGoalModal extends Modal {
     }
     let fromSetting = null;
     let fromInput = null;
+    let hint = null;
+    const IN_CHECKING = "__checking__";
+    // A goal already kept in checking stays choosable even if the account is gone.
+    const checking = this.checkingChoice || (d.in_checking ? { label: "Your checking account" } : null);
     const showFrom = () => fromSetting && fromSetting.settingEl.toggleClass("budget-hidden", !d.account_id);
-    if (choices.length) {
+    const showHint = () => hint && hint.toggleClass("budget-hidden", !d.in_checking);
+    if (choices.length || checking) {
       new Setting(contentEl)
         .setName("Savings account (optional)")
         .setDesc(
@@ -12799,17 +12855,28 @@ class SavingsGoalModal extends Modal {
         )
         .addDropdown((dd) => {
           dd.addOption("", "None — I'll log contributions myself");
+          if (checking) dd.addOption(IN_CHECKING, `${checking.label} — set aside here`);
           choices.forEach((c) => dd.addOption(c.id, c.label + (c.others.length ? ` (also ${c.others.join(", ")})` : "")));
-          dd.setValue(d.account_id).onChange((v) => {
-            // A new account starts counting today unless you say otherwise:
-            // its older history is money that was there before this goal.
-            if (v && v !== (e && e.account_id)) d.track_from = todayLocal();
-            if (!v) d.track_from = "";
-            d.account_id = v;
+          dd.setValue(d.in_checking ? IN_CHECKING : d.account_id).onChange((v) => {
+            if (v === IN_CHECKING) {
+              d.in_checking = true;
+              d.account_id = "";
+              d.track_from = "";
+            } else {
+              d.in_checking = false;
+              // A new account starts counting today unless you say otherwise:
+              // its older history is money that was there before this goal.
+              if (v && v !== (e && e.account_id)) d.track_from = todayLocal();
+              if (!v) d.track_from = "";
+              d.account_id = v;
+            }
             if (fromInput) fromInput.setValue(d.track_from);
             showFrom();
+            showHint();
           });
         });
+      hint = contentEl.createEl("p", { text: "Held back from what you can spend. You add and take out funds yourself.", cls: "budget-muted" });
+      showHint();
       fromSetting = new Setting(contentEl)
         .setName("Count transfers from")
         .setDesc("Transfers on or after this date count toward the goal. Set it earlier to include ones already imported.")
@@ -12850,14 +12917,17 @@ class SavingsGoalModal extends Modal {
             }
           }
           this.close();
-          this.onSubmit({
+          const payload = {
             name: d.name.trim(),
             target_amount: round2(target),
             saved_amount: round2(saved),
             target_date: date || null,
             account_id: d.account_id || null,
             track_from: from
-          });
+          };
+          // Said when it's on, and when it's being turned off.
+          if (d.in_checking || (e && e.in_checking)) payload.in_checking = !!d.in_checking;
+          this.onSubmit(payload);
         })
     );
   }
@@ -15874,17 +15944,14 @@ class BudgetDashboardView extends ItemView {
     new SavingsGoalModal(this.app, async (goal) => {
       goal.id = genId("goal");
       goal.contributions = [];
-      if (!goal.account_id) {
-        delete goal.account_id;
-        delete goal.track_from;
-      }
+      tidyGoalPlacement(goal);
       const list = await readJSON(this.app, FILES.savingsGoals, []);
       list.push(goal);
       await writeJSON(this.app, FILES.savingsGoals, list);
       const added = goal.account_id ? await this.plugin.assignGoalTransfersNow() : 0;
       new Notice(`Created goal: ${goal.name}.` + goalTransfersAddedText(added));
       await this.plugin.refreshAfterDataChange();
-    }, null, { accountChoices: goalAccountChoices(ctx.accounts, ctx.savingsGoals) }).open();
+    }, null, goalPlacementChoices(ctx.accounts, ctx.savingsGoals)).open();
     };
     const addFundBtn = headBtns.createEl("button", { text: "New capped fund", cls: "budget-btn" });
     addFundBtn.setAttr("title", "A fund that follows a savings account's balance, up to a ceiling");
@@ -15906,6 +15973,9 @@ class BudgetDashboardView extends ItemView {
     } else {
     const periodDays = this.lastResult ? Math.max(daysBetween(this.lastResult.todayStr, this.lastResult.nextPaydayStr), 1) : 14;
     const payScheduleNow = resolvePaySchedule(this.plugin.settings, allTx);
+    // Set aside in checking, and the checking account holds less than that.
+    const shortBy = checkingShortfall(ctx.savingsGoals, ctx.accounts);
+    const cashName = (cashAccount(ctx.accounts) && accountLabel(cashAccount(ctx.accounts))) || "Checking";
     goals.concat(sinking).forEach((g) => {
       // A sinking fund shows what's set aside for it, not a goal's saved amount.
       const sinkRow = isSinkingFund(g) ? sinkingHold(g, { schedule: payScheduleNow, todayStr: todayLocal(), periodDays }) : null;
@@ -15921,7 +15991,10 @@ class BudgetDashboardView extends ItemView {
         cls: "budget-amount"
       });
 
-      const track = row.createDiv({ cls: "budget-progress-track" });
+      // Dashed and red when what's set aside in checking isn't all there.
+      const unbacked = isCheckingGoal(g) && shortBy > 0 && p.saved > 0;
+      const track = row.createDiv({ cls: `budget-progress-track${unbacked ? " budget-progress-short" : ""}` });
+      if (unbacked) track.setAttr("title", `${cashName} is $${shortBy.toFixed(2)} short of what's set aside in it`);
       const fill = track.createDiv({ cls: `budget-progress-fill${p.complete ? " budget-progress-done" : ""}` });
       fill.style.width = `${p.pct.toFixed(1)}%`;
 
@@ -15954,6 +16027,7 @@ class BudgetDashboardView extends ItemView {
         bits.push(`$${p.remaining.toFixed(2)} to go`);
       }
       const goalAccount = g.account_id ? (ctx.accounts || []).find((a) => a && a.id === g.account_id) : null;
+      if (isCheckingGoal(g)) bits.push(`set aside in ${cashName}`);
       if (g.account_id) {
         bits.push(
           `follows ${goalAccount ? accountLabel(goalAccount) : `${g.account_id} (no longer in your accounts)`}` +
@@ -16000,7 +16074,7 @@ class BudgetDashboardView extends ItemView {
           if (updated) {
             new Notice(
               `$${Math.abs(amount).toFixed(2)} ${amount < 0 ? "removed from" : "added to"} ${updated.name}.` +
-                (amount > 0 ? " Held back from free cash until matched to a transfer." : "")
+                (amount > 0 ? (isCheckingGoal(updated) ? " Set aside in checking." : " Held back from free cash until matched to a transfer.") : "")
             );
             await this.plugin.refreshAfterDataChange();
           }
@@ -16019,11 +16093,7 @@ class BudgetDashboardView extends ItemView {
             const list = await readJSON(this.app, FILES.savingsGoals, []);
             const i = list.findIndex((x) => x.id === g.id);
             if (i >= 0) {
-              list[i] = Object.assign({}, list[i], patch);
-              if (!list[i].account_id) {
-                delete list[i].account_id;
-                delete list[i].track_from;
-              }
+              list[i] = tidyGoalPlacement(Object.assign({}, list[i], patch));
               await writeJSON(this.app, FILES.savingsGoals, list);
               const added = list[i].account_id ? await this.plugin.assignGoalTransfersNow() : 0;
               new Notice(`Updated ${patch.name}.` + goalTransfersAddedText(added));
@@ -16031,7 +16101,7 @@ class BudgetDashboardView extends ItemView {
             }
           },
           g,
-          { accountChoices: goalAccountChoices(ctx.accounts, ctx.savingsGoals, g) }
+          goalPlacementChoices(ctx.accounts, ctx.savingsGoals, g)
         ).open();
       };
 
@@ -16042,11 +16112,12 @@ class BudgetDashboardView extends ItemView {
           return;
         }
         const pr = goalProgress(g);
-        const unlinked = (g.contributions || []).filter((c) => !c.linked_tx_id && c.amount > 0).length;
+        const unlinked = isCheckingGoal(g) ? 0 : (g.contributions || []).filter((c) => !c.linked_tx_id && c.amount > 0).length;
         new ConfirmModal(this.app, {
           title: `Delete “${g.name}”?`,
           body: [
             `$${pr.saved.toFixed(2)} of contribution history will be removed along with the goal.`,
+            isCheckingGoal(g) && pr.saved > 0 ? `The $${pr.saved.toFixed(2)} set aside in checking becomes spendable again.` : null,
             unlinked
               ? `${unlinked} unmatched contribution${unlinked === 1 ? "" : "s"} are currently held back from free cash — deleting returns that money to spendable.`
               : null,
@@ -16068,7 +16139,8 @@ class BudgetDashboardView extends ItemView {
       // ---- Contributions ledger ----
       const contribs = (g.contributions || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
       if (contribs.length) {
-        const heldBack = round2(
+        const inChecking = isCheckingGoal(g);
+        const heldBack = inChecking ? 0 : round2(
           contribs.filter((c) => !c.linked_tx_id && c.amount > 0).reduce((s, c) => s + c.amount, 0)
         );
         const body = this.collapsible(
@@ -16099,7 +16171,7 @@ class BudgetDashboardView extends ItemView {
           } else if (c.linked_tx_id) {
             meta.createSpan({ text: "matched to transaction", cls: "budget-badge budget-badge-keep" });
           } else if (c.amount > 0) {
-            meta.createSpan({ text: "held back from free cash", cls: "budget-badge budget-badge-manual" });
+            meta.createSpan({ text: inChecking ? "set aside" : "held back from free cash", cls: "budget-badge budget-badge-manual" });
           }
 
           const acts = cr.createDiv({ cls: "budget-contrib-btns" });
@@ -16122,7 +16194,7 @@ class BudgetDashboardView extends ItemView {
               new Notice("Unmatched \u2014 this amount is held back from free cash again.");
               await this.plugin.refreshAfterDataChange();
             };
-          } else if (c.amount > 0) {
+          } else if (c.amount > 0 && !inChecking) {
             const link = acts.createEl("button", { text: "Match transaction", cls: "budget-btn" });
             link.onclick = () => {
               const cands = contributionCandidates(c, allTx, goals, ctx.ownership);
@@ -16152,11 +16224,20 @@ class BudgetDashboardView extends ItemView {
       }
     });
 
-    const totalHeld = earmarkedSavings(goals);
+    const inCheckingHeld = checkingGoalsHeld(goals);
+    const totalHeld = round2(earmarkedSavings(goals) - inCheckingHeld);
     if (totalHeld > 0) {
       goalsCard.createEl("p", {
         text: `$${totalHeld.toFixed(2)} is held back from free cash for goals. Match a contribution to its transfer transaction once it shows up in an import and it stops being held back \u2014 your balance will already account for it.`,
         cls: "budget-muted budget-apply-scope"
+      });
+    }
+    if (inCheckingHeld > 0) {
+      const shortNow = checkingShortfall(ctx.savingsGoals, ctx.accounts);
+      const where = (cashAccount(ctx.accounts) && accountLabel(cashAccount(ctx.accounts))) || "checking";
+      goalsCard.createEl("p", {
+        text: `$${inCheckingHeld.toFixed(2)} is set aside in ${where}.` + (shortNow > 0 ? ` It's $${shortNow.toFixed(2)} short.` : ""),
+        cls: `budget-muted budget-apply-scope${shortNow > 0 ? " budget-short-note" : ""}`
       });
     }
 
@@ -16530,7 +16611,8 @@ class BudgetDashboardView extends ItemView {
     name.createSpan({ text: "pinned", cls: "budget-badge budget-badge-pinned" });
     head.createSpan({ text: `$${p.saved.toFixed(2)} / $${p.target.toFixed(2)}`, cls: "budget-amount" });
 
-    const track = card.createDiv({ cls: "budget-progress-track budget-pinned-track" });
+    const pinnedShort = isCheckingGoal(goal) && p.saved > 0 && checkingShortfall(ctx.savingsGoals, ctx.accounts) > 0;
+    const track = card.createDiv({ cls: `budget-progress-track budget-pinned-track${pinnedShort ? " budget-progress-short" : ""}` });
     const fill = track.createDiv({
       cls: `budget-progress-fill budget-pinned-fill${p.complete ? " budget-pinned-done" : ""}`
     });
@@ -16593,7 +16675,7 @@ class BudgetDashboardView extends ItemView {
           const list = await readJSON(this.app, FILES.savingsGoals, []);
           const i = list.findIndex((x) => x.id === goal.id);
           if (i >= 0) {
-            list[i] = Object.assign({}, list[i], patch);
+            list[i] = tidyGoalPlacement(Object.assign({}, list[i], patch));
             await writeJSON(this.app, FILES.savingsGoals, list);
             this.render();
           }
@@ -19097,13 +19179,14 @@ class BudgetSettingTab extends PluginSettingTab {
           new SavingsGoalModal(this.app, async (goal) => {
             goal.id = genId("goal");
             goal.contributions = [];
+            tidyGoalPlacement(goal);
             const list = await readJSON(this.app, FILES.savingsGoals, []);
             list.push(goal);
             await writeJSON(this.app, FILES.savingsGoals, list);
             new Notice(`Created goal: ${goal.name}`);
             await this.plugin.refreshAfterDataChange();
             this.display();
-          }).open();
+          }, null, goalPlacementChoices(accounts, goals)).open();
         })
       )
       .addButton((btn) =>
@@ -19142,7 +19225,8 @@ class BudgetSettingTab extends PluginSettingTab {
       if (p.complete) nameLine.createSpan({ text: "funded", cls: "budget-badge budget-badge-pinned" });
       const bits = [`$${p.saved.toFixed(2)} of $${p.target.toFixed(2)}`];
       if (g.target_date) bits.push(`by ${g.target_date}`);
-      const unlinked = (g.contributions || []).filter((c) => !c.linked_tx_id && c.amount > 0).length;
+      const unlinked = isCheckingGoal(g) ? 0 : (g.contributions || []).filter((c) => !c.linked_tx_id && c.amount > 0).length;
+      if (isCheckingGoal(g)) bits.push("set aside in checking");
       if (unlinked) bits.push(`${unlinked} contribution${unlinked === 1 ? "" : "s"} awaiting a transfer`);
       textCol.createDiv({ text: bits.join(" \u00b7 "), cls: "budget-cat-usage" });
 
@@ -19155,13 +19239,14 @@ class BudgetSettingTab extends PluginSettingTab {
             const all = await readJSON(this.app, FILES.savingsGoals, []);
             const i = all.findIndex((x) => x.id === g.id);
             if (i < 0) return;
-            all[i] = Object.assign({}, all[i], patch, { id: g.id, contributions: all[i].contributions || [] });
+            all[i] = tidyGoalPlacement(Object.assign({}, all[i], patch, { id: g.id, contributions: all[i].contributions || [] }));
             await writeJSON(this.app, FILES.savingsGoals, all);
             new Notice(`Updated ${patch.name}.`);
             await this.plugin.refreshAfterDataChange();
             this.display();
           },
-          g
+          g,
+          goalPlacementChoices(accounts, goals, g)
         ).open();
       };
       const del = btnCol.createEl("button", { text: "Delete", cls: "budget-btn budget-btn-danger" });
