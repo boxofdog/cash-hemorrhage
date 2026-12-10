@@ -187,7 +187,12 @@ The map was checked before anything was written:
     hundred pixels. Re-shooting them from the *old* code gives differences
     of the same size, so those screens vary from run to run on their own.
 - **Mutations.**
-  - Every suite was re-run on the final tree: in progress at the time of writing; this line is updated when it finishes.
+  - Every suite was re-run on the final tree, twice: against `src/`, and with
+    `--dist`, rebuilding and testing `main.js` for each mutation. Both runs:
+    - all 382 mutations found and valid;
+    - every one killed, except the same two the baseline names as equivalent.
+  - Per-mutation results matched the baseline line by line after the money
+    engine moved. The only differences were the mutations migrated below.
   - Five mutations had to be migrated because their replacement text used
     a name the module they now land in doesn't import:
     - `addLoanMonths`
@@ -202,6 +207,13 @@ The map was checked before anything was written:
   - That check also caught one that was **always** invalid, on the old file
     too: "Paid isn't on the Overview row" called the test harness's `el()`.
     It's fixed, and now fails `test-sinking.js` on the missing button.
+  - A second check, that each mutated module still parses (and with
+    `--dist`, builds), caught another that never parsed:
+    - "recalculate leaves them out" was one bracket short.
+    - It now passes holds for no goals, as intended.
+    - Only `test-sinking-sync.js` notices, and only because its sinking row is
+      missing. That's a thinner net than the other sinking mutations have,
+      and a test gap from before the refactor; it's noted, not widened here.
 - **Independent review.** In progress at the time of writing: a separate agent fuzzing the old file against the new code. This line is updated with what it finds.
 
 ### Compatibility adjustments to the tests
