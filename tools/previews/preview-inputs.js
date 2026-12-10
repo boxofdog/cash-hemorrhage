@@ -103,7 +103,7 @@ const body = `
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [scheme, width, tag, pick] of [["dark", 700, "wide", 5], ["light", 700, "wide", 5], ["dark", 400, "mobile", 8]]) {
     const page = await browser.newPage({ viewport: { width, height: 1300 }, deviceScaleFactor: 2 });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${THEME}\n${css}\n${OBSIDIAN_CSS}</style></head>` +

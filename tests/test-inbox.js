@@ -255,7 +255,7 @@ else {
       draw(false);
     </script></body></html>`;
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const measure = (page) => page.evaluate(() => {
     const panel = document.querySelector(".budget-inbox-panel");
     const list = document.querySelector(".budget-inbox-list");

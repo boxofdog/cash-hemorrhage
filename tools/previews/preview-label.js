@@ -62,7 +62,7 @@ class Setting {
 `;
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const txs = [
     "Recurring Withdrawal Debit Card GOOGLE *G1SK002M 855-836-3987 CA Date 09/23/26 031652 5816 Card 20 #0000",
     "Recurring Withdrawal Debit Card GOOGLE *Reader App", "Recurring Withdrawal Debit Card GOOGLE *Streamly App"

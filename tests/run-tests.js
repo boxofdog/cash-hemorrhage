@@ -12,6 +12,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const P = require("./paths.js");
 
 const DIR = __dirname;
 const BROWSER_ONLY = new Set(["test-charts-browser.js"]);
@@ -19,7 +20,7 @@ const BROWSER_ONLY = new Set(["test-charts-browser.js"]);
 async function browserWorks() {
   try {
     const { chromium } = require("playwright");
-    const b = await Promise.race([chromium.launch(), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 20000))]);
+    const b = await Promise.race([chromium.launch(P.browserLaunchOptions()), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 20000))]);
     await b.close();
     return true;
   } catch (e) {
@@ -84,6 +85,7 @@ function run(file, env) {
   console.log(`\n${passed} passed, ${failed} failed across ${results.length} files` +
     (dist ? " against the built main.js" : " against src/") +
     (bad.length ? ` — ${bad.length} file(s) failing` : "") +
-    (hasBrowser ? "" : ` — no browser here, so browser checks were skipped${skipped.length ? ` (and ${skipped.join(", ")})` : ""}`));
+    (hasBrowser ? "" : ` — no browser here, so browser checks were skipped${skipped.length ? ` (and ${skipped.join(", ")})` : ""}` +
+      (process.env.PW_EXECUTABLE ? ` (PW_EXECUTABLE=${process.env.PW_EXECUTABLE} didn't launch)` : "; set PW_EXECUTABLE to a Chromium binary to run them")));
   process.exit(bad.length ? 1 : 0);
 })();

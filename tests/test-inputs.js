@@ -556,7 +556,7 @@ console.log("\n16. In a real browser");
 if (P.noBrowser()) console.log("  SKIP  no Playwright/Chromium here");
 else {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
   const css = fs.readFileSync(P.STYLES, "utf8");
   const PREVIEW = fs.readFileSync(P.PREVIEWS + "/preview.js", "utf8");

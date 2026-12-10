@@ -133,7 +133,7 @@ async function renderTab(allTx, showTransfers) {
   HF.confirmTransferPair(confirmed, "o1", "i1", "Savings");
   const bodies = [["review", await renderTab(review, false)], ["hidden", await renderTab(confirmed, false)]];
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [name, body] of bodies) for (const [scheme, width, mobile] of [["dark", 900, false], ["dark", 380, true]]) {
     const page = await browser.newPage({ viewport: { width, height: 600 }, deviceScaleFactor: 2 });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${THEME}\n${css}</style></head><body class="theme-${scheme}${mobile ? " is-mobile" : ""}">${body}</body></html>`);

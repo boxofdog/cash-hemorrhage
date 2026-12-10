@@ -110,7 +110,7 @@ async function debtsTab() {
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shots = [];
   const debts = await debtsTab();
   for (const [width, mobile] of [[820, false], [390, true]]) {

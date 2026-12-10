@@ -125,7 +125,7 @@ ul { padding-left: 0; }
   v.renderBufferDetail(root, r);
   const body = html(root);
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [scheme, width, mobile] of [["dark", 900, false], ["dark", 380, true]]) {
     const page = await browser.newPage({ viewport: { width, height: 500 }, deviceScaleFactor: 2 });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${THEME}\n${css}</style></head><body class="theme-${scheme}${mobile ? " is-mobile" : ""}">${body}</body></html>`);

@@ -97,7 +97,7 @@ function goalsCard(balance) {
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch(process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : {});
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shots = [];
   for (const [name, body] of [["short", goalsCard(700)], ["covered", goalsCard(2000)]]) {
     for (const [width, mobile] of [[820, false], [390, true]]) {

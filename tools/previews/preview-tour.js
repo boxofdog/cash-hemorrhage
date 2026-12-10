@@ -136,7 +136,7 @@ async function renderGoals() {
 (async () => {
   const css = fs.readFileSync(PLUGIN + "/styles.css", "utf8");
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const body = await renderGoals();
   for (const [scheme, width, mobile] of [["dark", 390, true]]) {
     const page = await browser.newPage({ viewport: { width, height: 700 }, deviceScaleFactor: 2 });

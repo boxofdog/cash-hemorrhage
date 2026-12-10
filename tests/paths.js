@@ -34,6 +34,9 @@ module.exports = {
   OUT: path.join(ROOT, ".preview"),
   // Set by run-tests.js when there's no Playwright/Chromium to drive.
   noBrowser: () => !!process.env.BT_NO_BROWSER,
+  // Playwright's launch options. PW_EXECUTABLE points at a Chromium to use when
+  // Playwright's own download isn't installed (e.g. a preinstalled browser).
+  browserLaunchOptions: () => (process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : {}),
   // Whether "the current code" means the modules in src/ (the default) or a
   // built file: BT_DIST=1 tests the built main.js, BT_MAIN another copy.
   fromSource: () => !process.env.BT_DIST && !process.env.BT_MAIN,

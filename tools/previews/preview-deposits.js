@@ -43,7 +43,7 @@ ${pick != null ? `const r = document.querySelectorAll(".budget-deposit-row input
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [name, width, scheme, pick] of [["none-dark", 1000, "dark", null], ["picked-dark", 1000, "dark", 0], ["picked-light", 1000, "light", 0], ["picked-mobile", 400, "dark", 0]]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
     const errors = [];

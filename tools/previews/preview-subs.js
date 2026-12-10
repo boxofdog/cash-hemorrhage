@@ -110,7 +110,7 @@ const REVIEWS_PATH = "Budget/data/subscription_reviews.json";
 
   const body = html(root);
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [scheme, width, tag] of [["light", 1180, "wide"], ["dark", 1180, "wide"], ["dark", 400, "mobile"]]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 }, deviceScaleFactor: 2 });
     await page.setContent(

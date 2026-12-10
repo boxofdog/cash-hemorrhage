@@ -185,7 +185,7 @@ m.onOpen();
   shots.push({ name: "pf-account", body: acctModal, width: 640, extraCss: OBS_CSS });
 
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shoot = async (s, scheme, width, file, mobile = false) => {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
     const errors = [];

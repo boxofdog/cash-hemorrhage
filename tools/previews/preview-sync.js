@@ -181,7 +181,7 @@ window.done = true;
   const barBody = bars.map(([label, h]) => `<div class="label">${label}</div>${h}`).join("");
 
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shoot = async (name, body, { width = 900, scheme = "dark", wait = 250, measure = null } = {}) => {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
     const errors = [];

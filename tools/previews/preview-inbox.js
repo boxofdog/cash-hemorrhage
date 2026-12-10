@@ -59,7 +59,7 @@ async function render(allTx, withTabs = true) {
   </script>`;
 
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shots = [];
   for (const [scheme, width, tag] of [["dark", 1000, "wide"], ["light", 1000, "wide"], ["dark", 400, "phone"]]) {
     for (const [state, body] of [["closed", withQueue], ["open", withQueue], ["cleared", cleared]]) {

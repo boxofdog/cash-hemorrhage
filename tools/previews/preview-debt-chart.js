@@ -28,7 +28,7 @@ body{margin:0;background:var(--background-primary);color:var(--text-normal);font
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch(process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : {});
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shots = [
     ["before", H.buildDebtChart(hist, null, { zoom: false }), "Total debt progress, whole scale"],
     ["after", H.buildDebtChart(hist, null, { zoom: true }), "Total debt progress, scaled to the long side"]

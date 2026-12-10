@@ -125,7 +125,7 @@ const DATA = {
   await tab.renderCategorySettings(root);
   const body = html(root);
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const [width, mobile] of [[900, false], [390, true]]) {
     const page = await browser.newPage({ viewport: { width, height: 500 }, deviceScaleFactor: 2 });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${THEME}\n${css}</style></head><body class="theme-dark${mobile ? " is-mobile" : ""}"><div class="budget-dashboard">${body}</div></body></html>`);

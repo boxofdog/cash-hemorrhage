@@ -203,7 +203,7 @@ function openAll(n) {
   }
 
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   for (const scheme of ["light", "dark"]) {
     for (const s of shots) {
       const page = await browser.newPage({ viewport: { width: 1180, height: 1200 }, deviceScaleFactor: 2 });

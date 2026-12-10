@@ -251,7 +251,7 @@ async function renderTab(plugin, tab, opts = {}) {
   };
 
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const page0 = async (w, h, mobile, body, scale) => {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${THEME}\n${css}</style></head><body class="theme-dark${mobile ? " is-mobile" : ""}">${body}</body></html>`);

@@ -110,7 +110,7 @@ function goalsCard() {
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch(process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : {});
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const shots = [];
   for (const [name, body] of [["overview", overview()], ["goals", goalsCard()]]) {
     for (const [width, mobile] of [[820, false], [390, true]]) {

@@ -129,7 +129,7 @@ async function renderIns() {
 (async () => {
   const css = fs.readFileSync(PLUGIN + "/styles.css", "utf8");
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
   const body = await renderIns();
   for (const [scheme, width, mobile] of [["light", 900, false], ["dark", 900, false], ["dark", 380, true]]) {
     const page = await browser.newPage({ viewport: { width, height: 700 }, deviceScaleFactor: 2 });

@@ -99,7 +99,7 @@ function page(body, scheme) {
 
 (async () => {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(P.browserLaunchOptions());
 
   // =========================================================================
   console.log("\n1. Portfolio chart: hover, touch and keys");
