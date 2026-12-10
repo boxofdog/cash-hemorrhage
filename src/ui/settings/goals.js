@@ -135,6 +135,7 @@ class GoalSettings {
     btnCol.createEl("button", { text: "Edit", cls: "budget-btn" }).onclick = () => this.plugin.promptSinkingFund(g, null, () => this.display());
     btnCol.createEl("button", { text: "Delete", cls: "budget-btn budget-btn-danger" }).onclick = () => this.plugin.confirmDeleteSinkingFund(g);
   }
+
   renderFundSettingsRow(list, fund, accounts) {
     const p = fundProgress(fund, accounts);
     const row = list.createDiv({ cls: "budget-cat-row" });

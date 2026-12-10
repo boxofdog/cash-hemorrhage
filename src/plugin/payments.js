@@ -197,6 +197,7 @@ class PaymentCommands {
     await this.refreshAfterDataChange();
     return result;
   }
+
   async unapplyPayment(key, kind, index) {
     const r = await this.changeAppliedPayment(kind, (list) => {
       const at = list.findIndex((d) => debtKey(d) === key);
@@ -205,6 +206,7 @@ class PaymentCommands {
     if (r.ok) new Notice(`Took the $${Math.abs(Number(r.entry.amount) || 0).toFixed(2)} payment off.` + (r.restoredDue ? ` Next due ${r.restoredDue}.` : ""), 7000);
     return r;
   }
+
   async movePayment(key, kind, index, toKey) {
     let toName = "";
     const r = await this.changeAppliedPayment(kind, (list) => {
@@ -219,6 +221,7 @@ class PaymentCommands {
     else if (r.why === "kind") new Notice("A payment can only move to a debt of the same kind.");
     return r;
   }
+
   async editPayment(key, kind, index, changes) {
     const r = await this.changeAppliedPayment(kind, (list) => {
       const at = list.findIndex((d) => debtKey(d) === key);
@@ -227,6 +230,7 @@ class PaymentCommands {
     if (r.ok) new Notice(`Payment updated.` + (r.advanced ? ` Next due ${r.advanced}.` : ""), 7000);
     return r;
   }
+
   async openApplyPaymentForKey(key) {
     const revolving = await readJSON(this.app, FILES.revolvingDebts, []);
     const installment = await readJSON(this.app, FILES.installmentDebts, []);

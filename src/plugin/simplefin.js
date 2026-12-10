@@ -48,6 +48,7 @@ class SimpleFINSync {
     }
     return null;
   }
+
   setSimpleFINAccess(value) {
     const ss = this.app && this.app.secretStorage;
     let stored = false;
@@ -68,6 +69,7 @@ class SimpleFINSync {
       throw new SimpleFINError("storage", "This version of Obsidian has nowhere safe to keep the connection. Update Obsidian and try again.");
     }
   }
+
   hasSimpleFINConnection() {
     return !!this.getSimpleFINAccess();
   }
@@ -96,10 +98,12 @@ class SimpleFINSync {
     const recent = (cache.requests || []).filter((t) => Number.isFinite(t) && now - t < 86400000);
     return { cache, recent, ok: recent.length < SIMPLEFIN_DAILY_LIMIT };
   }
+
   async logSimpleFINRequest() {
     const { cache, recent } = await this.simplefinAllowance();
     await writeJSON(this.app, FILES.simplefinAccounts, Object.assign({}, cache, { requests: recent.concat(Date.now()) }));
   }
+
   async rememberSimpleFINAccounts(accounts, extra = {}) {
     const cache = await readJSON(this.app, FILES.simplefinAccounts, {});
     await writeJSON(
@@ -154,6 +158,7 @@ class SimpleFINSync {
     this.setSimpleFINAccess(null);
     this.refreshDashboard();
   }
+
   async syncSimpleFIN() {
     if (this.syncing) return null;
     const access = this.getSimpleFINAccess();

@@ -144,6 +144,7 @@ class AccountSettings {
       unlinked.forEach((a) => list.createEl("li", { text: simplefinAccountLabel(a) }));
     }
   }
+
   async renderAccountSettings(containerEl) {
     containerEl = this.section(containerEl, "accounts", "Accounts", this.countLabel((await readJSON(this.app, FILES.accounts, [])).length, "account"));
     const accts = await readJSON(this.app, FILES.accounts, []);

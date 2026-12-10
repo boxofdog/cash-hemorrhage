@@ -77,6 +77,7 @@ class AccountCommands {
     });
     return { simplefinAccounts: this.hasSimpleFINConnection() ? cache.accounts || [] : [], linkedBy };
   }
+
   async promptAddAccount(onDone = null) {
     const context = await this.simplefinLinkContext();
     new AddAccountModal(this.app, async (account) => {

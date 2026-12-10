@@ -204,6 +204,7 @@ class TransferCommands {
     if (n) await writeJSON(this.app, FILES.transactions, ledger);
     return n;
   }
+
   async promptManageTransfers() {
     const allTx = await readJSON(this.app, FILES.transactions, []);
     const rules = await readJSON(this.app, FILES.rules, []);

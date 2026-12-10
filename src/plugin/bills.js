@@ -28,6 +28,7 @@ class BillCommands {
       await this.refreshAfterDataChange();
     }, null, categoryNames).open();
   }
+
   async promptMarkFixedPaid() {
     const expenses = await readJSON(this.app, FILES.fixedExpenses, []);
     if (expenses.length === 0) {

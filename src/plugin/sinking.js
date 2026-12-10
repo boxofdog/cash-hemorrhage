@@ -121,6 +121,7 @@ class SinkingCommands {
       rules
     ).open();
   }
+
   async undoSinkingPaid(fundId) {
     const list = await readJSON(this.app, FILES.savingsGoals, []);
     const f = list.find((g) => g && g.id === fundId && isSinkingFund(g));
@@ -131,6 +132,7 @@ class SinkingCommands {
     new Notice(`Took back the ${f.name} payment.`);
     await this.refreshAfterDataChange();
   }
+
   confirmDeleteSinkingFund(g) {
     const paid = (g.linked_payments || []).filter((p) => p && p.tx_id).length;
     new ConfirmModal(this.app, {

@@ -59,6 +59,7 @@ class DebtCommands {
       await this.refreshAfterDataChange();
     }).open();
   }
+
   async promptAddBNPL() {
     new BNPLModal(this.app, async (plan, balance) => {
       const today = todayLocal();
@@ -90,6 +91,7 @@ class DebtCommands {
       .filter((sf) => sf && sf.id && !taken.has(sf.id))
       .map((sf) => ({ id: sf.id, label: simplefinAccountLabel(sf) }));
   }
+
   async promptLoan(existing = null, prefill = null) {
     const sfChoices = await this.loanSimplefinChoices(existing);
     new LoanModal(this.app, { existing, prefill, sfChoices }, async (data) => {
@@ -154,6 +156,7 @@ class DebtCommands {
     await writeJSON(this.app, FILES.installmentDebts, plans);
     return loan;
   }
+
   async promptCloseLoan(loan) {
     const transactions = await readJSON(this.app, FILES.transactions, []);
     const rules = await readJSON(this.app, FILES.rules, []);
@@ -302,6 +305,7 @@ class DebtCommands {
       }
     }).open();
   }
+
   confirmDeleteLoan(loan) {
     new ConfirmModal(this.app, {
       title: `Delete “${debtLabel(loan)}”?`,
@@ -318,6 +322,7 @@ class DebtCommands {
       }
     }).open();
   }
+
   async promptEditBNPL(existing) {
     new BNPLModal(
       this.app,
@@ -344,6 +349,7 @@ class DebtCommands {
       existing
     ).open();
   }
+
   async snapshotDebt() {
     const revolving = await readJSON(this.app, FILES.revolvingDebts, []);
     const installment = await readJSON(this.app, FILES.installmentDebts, []);

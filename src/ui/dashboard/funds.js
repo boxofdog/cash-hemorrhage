@@ -78,6 +78,7 @@ class FundCards {
     const metaCls = statusCls || (stale ? "budget-fund-stale" : "");
     return { p, entry, stale, status, statusCls, source, ask, capLine, meta, metaCls };
   }
+
   fundBar(parent, p, extra = "") {
     const track = parent.createDiv({ cls: `budget-progress-track budget-fund-track${extra ? ` ${extra}` : ""}` });
     const fill = track.createDiv({ cls: `budget-progress-fill budget-fund-fill${p.complete ? " budget-progress-done" : ""}` });
@@ -123,6 +124,7 @@ class FundCards {
     grip.addEventListener("dragend", () => this.endFundDrag());
     return grip;
   }
+
   endFundDrag() {
     this.fundDrag = null;
     const root = this.overviewEl;
@@ -155,6 +157,7 @@ class FundCards {
     });
     return slot;
   }
+
   fundMoveButton(parent, fund, cls = "budget-btn") {
     const btn = parent.createEl("button", { text: "Move", cls });
     btn.setAttr("aria-haspopup", "menu");
@@ -162,6 +165,7 @@ class FundCards {
     btn.onclick = (evt) => this.openFundMoveMenu(fund, btn, evt);
     return btn;
   }
+
   openFundMoveMenu(fund, btn, evt) {
     const menu = new Menu();
     const here = fundPlacement(fund);
@@ -182,6 +186,7 @@ class FundCards {
     else if (evt) menu.showAtMouseEvent(evt);
     return menu;
   }
+
   fundButtons(parent, fund, ctx, { compact = false } = {}) {
     const cls = compact ? "budget-basis-btn" : "budget-btn";
     this.fundMoveButton(parent, fund, cls);
@@ -191,6 +196,7 @@ class FundCards {
     const del = parent.createEl("button", { text: "Delete", cls: "budget-btn budget-btn-danger" });
     del.onclick = () => this.confirmDeleteFund(fund, ctx);
   }
+
   confirmDeleteFund(fund, ctx) {
     const account = ((ctx && ctx.accounts) || []).find((a) => a.id === fund.account_id);
     new ConfirmModal(this.app, {
@@ -273,6 +279,7 @@ class FundCards {
     if (f.ask) row.createDiv({ cls: "budget-goal-meta" }).createSpan({ text: f.ask, cls: f.entry ? "budget-fund-ask" : "" });
     this.fundButtons(row.createDiv({ cls: "budget-goal-btns" }), fund, ctx);
   }
+
   renderFundCards(grid, r, ctx) {
     const funds = cappedFunds(ctx && ctx.savingsGoals);
     funds.filter((f) => fundPlacement(f) === "cards").forEach((f) => this.renderFundCard(grid, f, ctx, r));

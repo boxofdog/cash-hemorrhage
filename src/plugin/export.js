@@ -34,6 +34,7 @@ class ExportCommands {
       await adapter.write(`${EXPORT_DIR}/${f.path}`, f.content);
     }
   }
+
   async exportKind(kind) {
     if (kind === "transactions") return this.exportTransactionNotes();
     const label = (EXPORT_KINDS.find((k) => k.key === kind) || {}).label || kind;

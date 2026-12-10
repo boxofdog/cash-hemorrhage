@@ -68,6 +68,8 @@ class FundCommands {
     }
     return { choices, connected, unlinkedLocal: connected ? unlinkedLocal : [] };
   }
+
+
   async promptCappedFund(existing = null, onDone = null) {
     const { choices, connected, unlinkedLocal } = await this.fundAccountChoices(existing);
     new CappedFundModal(
@@ -189,6 +191,7 @@ class FundCommands {
     await this.refreshAfterDataChange();
     return fund;
   }
+
   async moveCappedFund(fundId, placement) {
     if (!FUND_PLACEMENTS.includes(placement)) return false;
     const goals = await readJSON(this.app, FILES.savingsGoals, []);
@@ -201,6 +204,7 @@ class FundCommands {
     this.refreshAllDashboards();
     return true;
   }
+
   async deleteCappedFund(fund) {
     const goals = await readJSON(this.app, FILES.savingsGoals, []);
     await writeJSON(this.app, FILES.savingsGoals, goals.filter((g) => g.id !== fund.id));

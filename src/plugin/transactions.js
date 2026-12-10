@@ -100,6 +100,7 @@ class TransactionCommands {
     }
     return { ok: true, tx: r.removed };
   }
+
   async confirmDeleteTransaction(t) {
     const links = await this.linksForTransaction(t.id);
     if (links.length) {

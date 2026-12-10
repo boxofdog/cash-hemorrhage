@@ -71,7 +71,8 @@ function chunk(fromLine, toLine) {
 function unitText(gapFrom, start, end, rewrite) {
   const gap = chunk(gapFrom, start - 1).split("\n").filter((l) => !SECTION_MARKER.test(l)).join("\n");
   const body = rewrite ? rewrite(chunk(start, end)) : chunk(start, end);
-  return gap.trim() ? `${gap}\n${body}` : body;
+  // Blank lines count too: they separate one method from the next.
+  return start > gapFrom ? `${gap}\n${body}` : body;
 }
 // The plugin was `module.exports = class BudgetTrackerPlugin extends Plugin {…};`.
 // As a module it's a class declaration; src/main.js does the module.exports.

@@ -37,7 +37,10 @@ MUTATIONS = [
  ("recalculate leaves them out", "      sinkingRows: sinkingHolds(goalsForEarmark, {", "      sinkingRows: [].concat(sinkingHolds([], {"),
  ("the inbox can't offer a fund", "const goalsById = new Map(assignableGoals(ctx.savingsGoals).map((g) => [g.id, g]));", "const goalsById = new Map(regularGoals(ctx.savingsGoals).map((g) => [g.id, g]));"),
  ("a new fund starts behind", "{ paid_through: sinkingDueBefore(data.due_day_of_month, addDays(today, 1)) }", "{}"),
- ("Paid isn't on the Overview row", "      const paid = li.createEl(\"button\", { text: \"Paid\", cls: \"budget-btn\" });", "      const paid = el(\"div\").createEl(\"button\", { text: \"Paid\", cls: \"budget-btn\" });"),
+ # The button is made, but on an element that isn't on the row. (This used
+ # el(), the test harness's helper, which the plugin never had: the tests died
+ # of a ReferenceError instead of noticing the missing button.)
+ ("Paid isn't on the Overview row", "      const paid = li.createEl(\"button\", { text: \"Paid\", cls: \"budget-btn\" });", "      const paid = ((o) => { o.remove(); return o; })(li.createDiv()).createEl(\"button\", { text: \"Paid\", cls: \"budget-btn\" });"),
  ("a fund can be pinned", "      if (!sinkRow) {\n      // Pinning is one goal at a time", "      if (true) {\n      // Pinning is one goal at a time"),
  ("Edit opens the goal dialog", "        if (sinkRow) {\n          this.plugin.promptSinkingFund(g);\n          return;\n        }", ""),
  ("Delete is the goal's", "        if (sinkRow) {\n          this.plugin.confirmDeleteSinkingFund(g);\n          return;\n        }", ""),

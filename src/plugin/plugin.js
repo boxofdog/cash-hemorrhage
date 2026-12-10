@@ -42,6 +42,7 @@ class BudgetTrackerPlugin extends Plugin {
       }
     }).open();
   }
+
   async onload() {
     await ensureDataDir(this.app);
     await ensureIds(this.app, FILES.fixedExpenses, "fixed");
@@ -246,6 +247,7 @@ class BudgetTrackerPlugin extends Plugin {
     if (!leaves.length) return this.refreshDashboard();
     leaves.forEach((l) => l.view && typeof l.view.render === "function" && l.view.render());
   }
+
   async toggleRelocationMode() {
     this.settings.savingsMode = !this.settings.savingsMode;
     await writeJSON(this.app, FILES.settings, this.settings);
@@ -287,6 +289,7 @@ class BudgetTrackerPlugin extends Plugin {
     if (n && typeof this.refreshAfterDataChange === "function") await this.refreshAfterDataChange();
     return r;
   }
+
   async renderLauncherBlock(el) {
     el.empty();
     el.addClass("budget-launcher");
@@ -355,6 +358,7 @@ class BudgetTrackerPlugin extends Plugin {
     const leaf = this.app.workspace.getLeaf(isMobileApp() ? false : "tab");
     await leaf.openFile(file);
   }
+
   refreshDashboard() {
     this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((l) => l && l.view && typeof l.view.render === "function" && l.view.render());
   }
@@ -393,6 +397,7 @@ class BudgetTrackerPlugin extends Plugin {
     this.app.workspace.revealLeaf(leaf);
     return leaf;
   }
+
   onunload() {}
 }
 

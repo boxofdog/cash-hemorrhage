@@ -48,6 +48,7 @@ class PortfolioCommands {
       await save();
     }).open();
   }
+
   async promptPortfolioImport() {
     new PortfolioImportModal(this.app, this, () => this.refreshDashboard()).open();
   }
@@ -65,6 +66,7 @@ class PortfolioCommands {
     await writeJSON(this.app, FILES.portfolioAccounts, seeded);
     return normalizePortfolioAccounts(seeded);
   }
+
   async ensurePortfolioAccounts() {
     return this.loadPortfolioAccounts();
   }
@@ -78,6 +80,7 @@ class PortfolioCommands {
     await writeJSON(this.app, FILES.portfolioAccounts, list);
     return account;
   }
+
   async promptPortfolioAccount(existing, onDone, prefill = null, onCancel = null) {
     const others = await this.loadPortfolioAccounts();
     const modal = new PortfolioAccountModal(this.app, { existing, prefill, others, onCancel }, async (account) => {

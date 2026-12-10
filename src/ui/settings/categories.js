@@ -123,6 +123,7 @@ class CategorySettings {
       .setDesc(n ? `${n} you said no to.` : "None.")
       .addButton((b) => b.setButtonText("Review").onClick(() => this.plugin.openDismissed()));
   }
+
   async renderRuleSettings(containerEl) {
     containerEl = this.section(containerEl, "rules", "Category rules", this.countLabel((await readJSON(this.app, FILES.rules, [])).length, "rule"));
     containerEl.createEl("p", {

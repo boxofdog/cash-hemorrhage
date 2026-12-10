@@ -46,6 +46,7 @@ class SweepCommands {
     }
     return null;
   }
+
   async offerBufferSweep(closingInputs, newPeriodStart) {
     const state = await this.closingBufferState(closingInputs);
     if (!state || state.remaining <= 0.005) return;
@@ -70,6 +71,7 @@ class SweepCommands {
 
     await this.openSweepModal(state);
   }
+
   async openSweepModal(state) {
     const goals = await readJSON(this.app, FILES.savingsGoals, []);
     // Sweeps record contributions; a capped fund takes none.

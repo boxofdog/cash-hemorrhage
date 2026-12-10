@@ -27,6 +27,7 @@ class Recalculation {
       .filter((s) => s.status === "keep")
       .map((s) => s.key);
   }
+
   async recalculate() {
     if (!this.lastPaycheckInputs) return null;
     // Cash on hand is the checking account's balance whenever that's newer than

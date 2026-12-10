@@ -291,6 +291,7 @@ class TransactionsTab {
     if (n > shown.length) list.createEl("p", { text: `${n - shown.length} more after these.`, cls: "budget-muted budget-inbox-more" });
     bindInboxToggle({ inbox, badge, action }, { open: !!this.transferInboxOpen, onChange: (open) => (this.transferInboxOpen = open) });
   }
+
   renderRecentTransactions(container, ctx) {
     const { allTx, rules } = ctx;
     const recentOuter = container.createDiv({ cls: "budget-card budget-recent-card" });

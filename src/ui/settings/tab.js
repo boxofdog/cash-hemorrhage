@@ -42,6 +42,7 @@ class BudgetSettingTab extends PluginSettingTab {
         if (this._renderQueued) this.display();
       });
   }
+
   async renderSettings() {
     const { containerEl } = this;
     containerEl.empty();
@@ -112,6 +113,7 @@ class BudgetSettingTab extends PluginSettingTab {
   countLabel(n, singular, plural) {
     return `${n} ${n === 1 ? singular : plural || singular + "s"}`;
   }
+
   section(containerEl, id, title, count, defaultOpen = false) {
     if (!this._openSections) this._openSections = {};
     if (!(id in this._openSections)) this._openSections[id] = defaultOpen;
@@ -125,6 +127,7 @@ class BudgetSettingTab extends PluginSettingTab {
     });
     return det.createDiv({ cls: "budget-collapsible-body" });
   }
+
 }
 
 // Each section's methods, from the module that draws it.

@@ -81,6 +81,7 @@ class BudgetDashboardView extends ItemView {
       });
     return this._renderPromise;
   }
+
   async renderView() {
     const container = this.contentEl || this.containerEl.children[1];
     // Capture BEFORE empty() wipes the DOM, otherwise scrollTop reads 0.
@@ -155,6 +156,7 @@ class BudgetDashboardView extends ItemView {
       container.scrollTop = prevScroll;
     });
   }
+
   renderTabs(container) {
     const mobile = isMobileApp();
     const tabs = [
@@ -227,6 +229,7 @@ class BudgetDashboardView extends ItemView {
     }
     return btn;
   }
+
   async loadRenderContext() {
     const allTx = await readJSON(this.app, FILES.transactions, []);
     const rules = await readJSON(this.app, FILES.rules, []);

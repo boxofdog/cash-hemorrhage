@@ -120,6 +120,7 @@ class DebtsTab {
         undo.onclick = () => this.plugin.unapplyPayment(key, kind, i);
       });
   }
+
   async renderDebts(container, ctx) {
     const { allTx, revolvingDebts, installmentDebts, allDebts, categoryMetaList } = ctx;
     const accounts = ctx.accounts || [];

@@ -103,6 +103,7 @@ class GoalCards {
     }
     bindInboxToggle({ inbox, badge, action }, { open: !!this.goalInboxOpen, onChange: (open) => (this.goalInboxOpen = open) });
   }
+
   renderGoalsCard(container, ctx) {
     const { allTx, rules } = ctx;
     const txById = new Map((allTx || []).filter((t) => t && t.id).map((t) => [t.id, t]));
@@ -426,6 +427,7 @@ class GoalCards {
     }
 
   }
+
   renderSavingsBanner(container, sav, ctx) {
     const modeLabel = "Savings Focus";
     const banner = container.createDiv({
@@ -478,6 +480,7 @@ class GoalCards {
       );
     });
   }
+
   async renderPinnedGoal(container, ctx, sav) {
     const goal = findPriorityGoal(ctx.savingsGoals || []);
 
