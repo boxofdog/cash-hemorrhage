@@ -34,6 +34,9 @@ the plan and how each step was verified.
 - **The build.** `main.js` and `styles.css` are generated but committed, as
   Obsidian installs them straight from the release. The release workflow
   rebuilds them and refuses to attach files that don't match `src/`.
+- **One cosmetic difference.** In the built file `MarkPaidModal.name` reads
+  `_MarkPaidModal` (esbuild names a self-referencing class's inner binding
+  apart). Nothing reads it; `tests/test-build.js` pins every other name.
 - **Big classes keep their methods in parts.** The dashboard view, the
   settings tab and the plugin are each spread over several modules, joined by
   `addMethods()` (`core/mixins.js`). It's plain composition, chosen over
@@ -101,7 +104,22 @@ all test data is synthetic.
 
 ## Open items and ideas
 
-Nobody has asked for any of these; raise them only if relevant.
+- **Bug, found during the refactor review, not yet fixed.** For a **monthly**
+  pay schedule anchored on the 29th–31st, `currentPeriodStart`
+  (`src/budget/pay-schedule.js`) steps back a month with `Date.setMonth(-1)`.
+  That overflows: the period start lands 1–3 days late, and on payday it lands
+  after the date asked about.
+  - Example: anchor `2026-01-31`. On `2026-04-30` it gives `2026-05-01`; on
+    `2026-03-05` it gives `2026-03-03` instead of `2026-02-28`.
+  - It's the very case `addLoanMonths`'s comment warns about.
+  - Weekly, biweekly and semimonthly schedules are fine.
+  - It was there before the refactor, identically. The refactor rule was
+    "document, don't silently fix", so it waits for the user's go-ahead.
+- **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
+  passing sinking-fund rows to the allocation, and only because a row it
+  expects is missing (the "recalculate leaves them out" mutation).
+
+Nobody has asked for the items below; raise them only if relevant.
 
 - **Apply Payment is wordy.** It opens with two explanatory paragraphs for
   every debt type. It's a candidate for the same trim the label window got

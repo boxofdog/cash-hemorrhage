@@ -170,8 +170,14 @@ The loan model:
   restores the module, checking every file byte for byte. With `--dist` it
   rebuilds and tests `main.js` each time. It reports NOT FOUND when a
   mutation's text isn't in `src/` exactly once, and INVALID when its
-  replacement uses a name the module doesn't import (the tests would only die
-  of a ReferenceError).
+  replacement leaves the module unparseable or uses a name the module neither
+  declares nor imports (checked statically). Stopped with Ctrl-C, SIGTERM or
+  SIGHUP, it still restores `src/`.
+- **`tools/scope.js`.** Scope analysis: which names code reads without
+  declaring or importing them.
+  - `tests/test-build.js` and `test-modules.js` use it to hold the bundle and
+    every module to the old file's globals, so a forgotten import fails.
+  - `tools/unbound-names.js` exposes it to `mutate.py`.
 - **`tools/tdz-scan.js`.** Scans every module in `src/`.
 - **`tools/migration/`.** The one-time tools that split the single file
   (`docs/REFACTOR.md`). Kept for review; re-running them would overwrite

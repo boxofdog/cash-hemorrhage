@@ -167,9 +167,10 @@ The map was checked before anything was written:
     `module.exports` line.
   - It was run after every step.
 - **The suite.**
-  - With a browser, 3,578 checks pass against `src/` and the same 3,578
-    against the built `main.js`. The pre-refactor commit had 3,501; the 77
-    added are the new build and module tests.
+  - With a browser, 3,578 checks passed against `src/` and against the built
+    `main.js` before the review's tooling fixes (3,582 after; see below). The
+    pre-refactor commit had 3,501, and the rest are the new build and module
+    tests.
   - No existing check was removed, and no assertion changed.
   - Without a browser (the default here), it's 3,473 and 3,473.
 - **The bundle.** `tests/test-build.js` confirms these things:
@@ -214,7 +215,47 @@ The map was checked before anything was written:
     - Only `test-sinking-sync.js` notices, and only because its sinking row is
       missing. That's a thinner net than the other sinking mutations have,
       and a test gap from before the refactor; it's noted, not widened here.
-- **Independent review.** In progress at the time of writing: a separate agent fuzzing the old file against the new code. This line is updated with what it finds.
+- **Independent review.** A separate agent tried to falsify the claim with
+  runnable scripts and could not.
+  - **Differential fuzzing.** 14,500 random worlds × 24 call groups × the
+    three implementations (old file, built `main.js`, source modules), in 7
+    time zones including DST edges, leap days and month ends:
+    - 348,000 three-way comparisons, 0 differences.
+    - Before trusting that, it confirmed the fuzzer flags 11 of 12 deliberate
+      one-line money changes to the old file. The 12th is likely equivalent.
+  - **The bundle, compared by syntax tree** with the old file: structurally
+    identical apart from esbuild's known rewrites. All 90 load-time reads hit
+    initialised names.
+  - **Globals.** The modules read exactly the old file's globals.
+  - **Snapshots.** Identical from all three.
+  - **It found one difference the refactor introduced**, and it is cosmetic.
+    In the bundle, `MarkPaidModal.name` reads `_MarkPaidModal`. The class
+    refers to itself, so esbuild names its inner binding apart.
+    - Nothing reads `.name`; it shows only in stack traces.
+    - esbuild's `keepNames` would fix it only by adding about 700
+      `__name()` calls to the bundle, so it's kept.
+    - `tests/test-build.js` now pins every function's and class's `.name`,
+      with this one listed.
+  - **It noted**, with no effect, that the prototype key order of the
+    dashboard view and the plugin changed: part methods come after the core
+    ones. The set of keys and every descriptor are identical.
+  - **Four weaknesses in the new tooling, all fixed:**
+    - The bundle check missed a forgotten *Obsidian* import, which leaves a
+      bare global instead of a rename. The build test and `test-modules.js`
+      now require that nothing reads a global the old file didn't.
+    - `mutate.py` spotted a mutation's unbound name only by grepping test
+      output, which a `catch` that logs `e.message` hides. It now checks
+      statically (`tools/unbound-names.js`).
+    - `mutate.py` didn't restore `src/` on SIGTERM or SIGHUP. It does now,
+      checked by stopping a run part-way.
+    - `build.mjs` did nothing when run through a symlinked path. It now
+      resolves the path first.
+  - **It found one bug that predates the refactor**, present in the old file
+    and the new code alike. It is recorded in `docs/HANDOFF.md`, not fixed
+    here.
+- **Final count.** With a browser, 3,582 checks pass against `src/` and the
+  same against the built `main.js`: the pre-refactor 3,501 plus 81 new build
+  and module checks.
 
 ### Compatibility adjustments to the tests
 
