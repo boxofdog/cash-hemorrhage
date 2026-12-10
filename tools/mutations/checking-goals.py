@@ -35,8 +35,10 @@ MUTATIONS = [
  ("Add Funds says it waits for a transfer", "(isCheckingGoal(updated) ? \" Set aside in checking.\" : \" Held back from free cash until matched to a transfer.\")", "\" Held back from free cash until matched to a transfer.\""),
  ("the goal edit forgets to tidy", "list[i] = tidyGoalPlacement(Object.assign({}, list[i], patch));\n              await writeJSON(this.app, FILES.savingsGoals, list);\n              const added", "list[i] = Object.assign({}, list[i], patch);\n              await writeJSON(this.app, FILES.savingsGoals, list);\n              const added"),
  ("a new goal forgets to tidy", "      goal.contributions = [];\n      tidyGoalPlacement(goal);\n      const list = await readJSON(this.app, FILES.savingsGoals, []);\n      list.push(goal);\n      await writeJSON(this.app, FILES.savingsGoals, list);\n      const added", "      goal.contributions = [];\n      const list = await readJSON(this.app, FILES.savingsGoals, []);\n      list.push(goal);\n      await writeJSON(this.app, FILES.savingsGoals, list);\n      const added"),
- ("Edit doesn't offer checking", "          g,\n          goalPlacementChoices(ctx.accounts, ctx.savingsGoals, g)", "          g,\n          { accountChoices: goalAccountChoices(ctx.accounts, ctx.savingsGoals, g) }"),
- ("New goal doesn't offer checking", "}, null, goalPlacementChoices(ctx.accounts, ctx.savingsGoals)).open();", "}, null, { accountChoices: goalAccountChoices(ctx.accounts, ctx.savingsGoals) }).open();"),
+ # The goals card doesn't import goalAccountChoices, so these keep what
+ # goalPlacementChoices offers and drop only the checking choice.
+ ("Edit doesn't offer checking", "          g,\n          goalPlacementChoices(ctx.accounts, ctx.savingsGoals, g)", "          g,\n          (({ checkingChoice, ...rest }) => rest)(goalPlacementChoices(ctx.accounts, ctx.savingsGoals, g))"),
+ ("New goal doesn't offer checking", "}, null, goalPlacementChoices(ctx.accounts, ctx.savingsGoals)).open();", "}, null, (({ checkingChoice, ...rest }) => rest)(goalPlacementChoices(ctx.accounts, ctx.savingsGoals))).open();"),
  ("a goal kept in checking holds the ledger's total back", "const heldBack = inChecking ? 0 : round2(", "const heldBack = round2("),
  ("its contribution says held back from free cash", "text: inChecking ? \"set aside\" : \"held back from free cash\"", "text: \"held back from free cash\""),
  ("its contribution asks to be matched", "} else if (c.amount > 0 && !inChecking) {", "} else if (c.amount > 0) {"),
