@@ -1,0 +1,70 @@
+/* ============================================================
+   Bank sync (SimpleFIN)
+   ============================================================ */
+
+/* Connected: the accent, as an outline, so it doesn't compete with Enter
+   Paycheck as the bar's one filled button. */
+.budget-action-btn.budget-sync-on {
+  color: var(--interactive-accent, #7b6cd9);
+  border-color: var(--interactive-accent, #7b6cd9);
+}
+
+.budget-action-btn.budget-sync-on:hover {
+  background: rgba(var(--interactive-accent-rgb, 123, 108, 217), 0.1);
+}
+
+/* Not set up: still clickable (it goes to Settings), so dimmed rather than
+   disabled — a disabled button can't be pressed or explain itself. */
+.budget-action-btn.budget-sync-off {
+  opacity: 0.45;
+}
+
+.budget-action-btn.budget-sync-off:hover,
+.budget-action-btn.budget-sync-off:focus-visible {
+  opacity: 0.8;
+}
+
+.budget-action-btn.budget-sync-busy,
+.budget-action-btn.budget-sync-busy:hover {
+  opacity: 0.7;
+  cursor: progress;
+  background: transparent;
+}
+
+/* The label and two invisible copies of both labels share one grid cell, so
+   the button is always as wide as its longer label and the bar never shifts. */
+.budget-action-btn.budget-sync-btn {
+  display: inline-grid;
+  place-items: center;
+}
+
+.budget-sync-btn > span { grid-area: 1 / 1; }
+.budget-sync-sizer { visibility: hidden; }
+
+.budget-sync-settings { margin-bottom: 1.2em; }
+
+.budget-sync-token { min-width: 16em; }
+
+.budget-sync-unlinked ul {
+  margin: 0.3em 0 0;
+  padding-left: 1.3em;
+  font-size: 0.9em;
+}
+
+/* Arriving from the dashboard's dimmed Sync button: one soft pulse so the eye
+   lands on the right section. */
+.budget-settings-flash {
+  border-radius: 10px;
+  animation: budget-settings-flash 1.6s ease-out;
+}
+
+@keyframes budget-settings-flash {
+  0%   { box-shadow: 0 0 0 0 rgba(var(--interactive-accent-rgb, 123, 108, 217), 0.0); background: rgba(var(--interactive-accent-rgb, 123, 108, 217), 0.12); }
+  30%  { box-shadow: 0 0 0 6px rgba(var(--interactive-accent-rgb, 123, 108, 217), 0.18); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--interactive-accent-rgb, 123, 108, 217), 0); background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-settings-flash { animation: none; }
+}
+

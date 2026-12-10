@@ -1,0 +1,50 @@
+/* ============================================================
+   Debt chart hover
+   ============================================================ */
+
+.budget-debt-chart-wrap { position: relative; }
+
+/* Vertical drags still scroll the page; horizontal ones scrub the chart. */
+.budget-debt-chart {
+  display: block;
+  touch-action: pan-y;
+  border-radius: 6px;
+}
+
+.budget-debt-chart:focus { outline: none; }
+
+.budget-debt-chart:focus-visible {
+  outline: 2px solid var(--interactive-accent, #7b6cd9);
+  outline-offset: 3px;
+}
+
+.budget-chart-hit { cursor: crosshair; }
+
+.budget-chart-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  padding: 0.4em 0.7em;
+  border-radius: 8px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.budget-chart-tip[hidden] { display: none; }
+
+/* The number is what the reader came for, so it leads. */
+.budget-chart-tip-value {
+  font-weight: 700;
+  font-size: 1em;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-chart-tip-date {
+  font-size: 0.78em;
+  color: var(--text-muted);
+}
+

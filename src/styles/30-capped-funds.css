@@ -1,0 +1,189 @@
+/* ============================================================
+   Capped funds
+   ============================================================ */
+
+/* A capped fund follows an account's live balance, so it gets its own colour —
+   cyan rather than the accent the dated goals use — wherever it sits. */
+.budget-fund-fill:not(.budget-progress-done) {
+  background: linear-gradient(
+    90deg,
+    var(--color-cyan, #00bfbc),
+    color-mix(in srgb, var(--color-cyan, #00bfbc) 60%, var(--color-blue, #086ddd))
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-cyan, #00bfbc) 35%, transparent);
+}
+
+/* Mixed toward the text colour so it reads on both themes: raw cyan on white
+   is far below contrast. */
+.budget-badge-fund {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--color-cyan, #00bfbc) 60%, transparent);
+  color: color-mix(in srgb, var(--color-cyan, #00bfbc) 55%, var(--text-normal));
+  font-weight: 500;
+}
+
+.budget-fund-ask {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.budget-fund-stale {
+  color: color-mix(in srgb, var(--text-warning, #c47f16) 70%, var(--text-normal));
+}
+
+.budget-goals-head-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+/* ---- In the hero ---- */
+
+.budget-fund-hero .budget-fund-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+}
+
+.budget-fund-hero-track {
+  height: 6px;
+  max-width: 260px;
+  margin: 0.5em 0 0.1em;
+}
+
+.budget-fund-hero-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin-top: 0.5em;
+}
+
+.budget-fund-hero-btns .budget-basis-btn {
+  font-size: 0.8em;
+}
+
+body.is-mobile .budget-fund-hero-btns .budget-basis-btn,
+.budget-mobile .budget-fund-hero-btns .budget-basis-btn {
+  min-height: 34px;
+  padding: 0.4em 0.9em;
+}
+
+/* ---- As a card ---- */
+
+.budget-fund-card .budget-sub-head {
+  align-items: center;
+}
+
+.budget-fund-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.budget-fund-card .budget-fund-title h4 {
+  margin: 0;
+}
+
+.budget-fund-figure {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The fund's balance glows cyan wherever it sits — hero, card or goal row —
+   to match its cyan fill, the way Spendable glows green. Only a known balance:
+   a dash for "no balance yet" stays plain. */
+.budget-fund-number.budget-fund-glow {
+  color: var(--color-cyan, #00bfbc);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--color-cyan, #00bfbc) 50%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-fund-figure .budget-fund-number {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.budget-fund-cap {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.budget-fund-card-track {
+  height: 12px;
+  margin-top: 0.4em;
+}
+
+.budget-fund-ask-row {
+  margin-top: 0.55em;
+  font-size: 0.85em;
+  line-height: 1.45;
+}
+
+/* ---- Moving it ---- */
+
+.budget-fund-grip {
+  cursor: grab;
+  color: var(--text-faint, var(--text-muted));
+  font-size: 1.05em;
+  line-height: 1;
+  padding: 0 0.1em;
+  user-select: none;
+  -webkit-user-select: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.budget-fund-grip:hover { color: var(--text-muted); }
+.budget-fund-grip:active { cursor: grabbing; }
+
+/* Drop targets exist only while a fund is being dragged. */
+.budget-fund-drop {
+  display: none;
+}
+
+.budget-fund-dragging .budget-fund-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 0.8em 1em;
+  border: 2px dashed color-mix(in srgb, var(--text-accent, #7b6cd9) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-accent, #7b6cd9) 5%, transparent);
+  color: var(--text-muted);
+  font-size: 0.9em;
+  text-align: center;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.budget-fund-dragging .budget-fund-drop.budget-fund-drop-over {
+  background: color-mix(in srgb, var(--text-accent, #7b6cd9) 16%, transparent);
+  border-color: var(--text-accent, #7b6cd9);
+  color: var(--text-normal);
+}
+
+/* No target where the fund already is. */
+.budget-fund-dragging.budget-fund-from-hero .budget-fund-drop-hero,
+.budget-fund-dragging.budget-fund-from-cards .budget-fund-drop-cards,
+.budget-fund-dragging.budget-fund-from-goals .budget-fund-drop-goals {
+  display: none;
+}
+
+.budget-fund-drop-cards { grid-column: 1 / -1; }
+.budget-fund-drop-goals { margin: 0.3em 0 0.6em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-fund-dragging .budget-fund-drop { transition: none; }
+}
+
+/* Narrow panes stack the card's heading; keep it left-aligned like every
+   other card's rather than centred by the rule above. */
+@media (max-width: 700px) {
+  .budget-fund-card .budget-sub-head { align-items: flex-start; }
+}
+

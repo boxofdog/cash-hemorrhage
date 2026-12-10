@@ -1,0 +1,84 @@
+/* ============================================================
+   Touch devices — Obsidian sets .is-mobile on <body>
+   ============================================================ */
+
+body.is-mobile .budget-dashboard,
+.budget-mobile {
+  /* Comfortable tap targets: 40px is the practical floor */
+}
+
+body.is-mobile .budget-btn,
+.budget-mobile .budget-btn {
+  min-height: 34px;
+  padding: 0.45em 0.9em;
+  font-size: 0.85em;
+}
+
+body.is-mobile .budget-action-btn,
+.budget-mobile .budget-action-btn {
+  min-height: 40px;
+  font-size: 0.9em;
+}
+
+body.is-mobile .budget-tab,
+.budget-mobile .budget-tab {
+  min-height: 40px;
+}
+
+body.is-mobile .budget-cadence-select,
+body.is-mobile .budget-range-select,
+body.is-mobile .budget-target-input,
+body.is-mobile .budget-settings-search,
+.budget-mobile .budget-cadence-select,
+.budget-mobile .budget-range-select,
+.budget-mobile .budget-target-input {
+  min-height: 36px;
+  /* 16px prevents iOS from zooming the viewport on focus */
+  font-size: 16px;
+}
+
+/* Hover lift is meaningless on touch and causes sticky highlight states */
+body.is-mobile .budget-recent-row:hover,
+body.is-mobile .budget-sub-row:hover,
+body.is-mobile .budget-debt-row:hover,
+body.is-mobile .budget-legend-row:hover,
+body.is-mobile .budget-goal-row:hover,
+body.is-mobile .budget-tx-row:hover,
+body.is-mobile .budget-fixed-row:hover,
+body.is-mobile .budget-apply-row:hover,
+body.is-mobile .budget-rule-row:hover,
+body.is-mobile .budget-cat-row:hover,
+body.is-mobile .budget-contrib-row:hover,
+body.is-mobile .budget-card:hover {
+  transform: none;
+  background: inherit;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Tapping a legend row should still read as pressable */
+body.is-mobile .budget-legend-clickable:active {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+body.is-mobile .budget-pie-chart svg {
+  filter: none; /* drop-shadows are expensive to composite on phones */
+}
+
+body.is-mobile .budget-tuner-slider {
+  height: 28px; /* easier to grab */
+}
+
+/* Modals get cramped on small screens */
+body.is-mobile .modal .budget-apply-list,
+body.is-mobile .modal .budget-settings-rules {
+  max-height: 50vh;
+}
+
+/* Very small phones */
+@media (max-width: 400px) {
+  .budget-dashboard { padding: 0.8em 0.55em 3em; }
+  .budget-hero-number { font-size: 1.9em; }
+  .budget-card { padding: 0.85em 0.75em; }
+  .budget-tuner-target { font-size: 1.4em; }
+}
+

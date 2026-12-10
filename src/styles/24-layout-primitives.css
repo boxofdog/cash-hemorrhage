@@ -1,0 +1,123 @@
+/* ---------- layout primitives introduced by the Overview consolidation ---- */
+
+/* A card that spans the whole grid rather than one of its columns. */
+.budget-card-wide {
+  grid-column: 1 / -1;
+}
+
+/* Two peers side by side that stack rather than squash. Used for the pair of
+   places a surplus can go, which are one decision and so want one card. */
+.budget-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.6em;
+}
+
+.budget-split > div > h5 {
+  margin: 0 0 0.6em;
+  font-size: 0.82em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.budget-split > div > ul,
+.budget-split > div > p {
+  margin-top: 0;
+}
+
+/* A second heading inside a card that already has one — projected necessities
+   under subscriptions. The rule above it does the work of the card edge it
+   used to have. */
+.budget-nested-head {
+  margin-top: 1.5em;
+  padding-top: 1.1em;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+/* A two-way view switch. A pair of plain buttons read as two separate actions;
+   one joined control reads as one choice with two states. */
+.budget-segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+/* Two classes, not one: Obsidian styles every button with
+   button:not(.clickable-icon) (a raised, filled look, plus a hover fill), which
+   a single-class selector loses to. Without this both halves of the switch read
+   as raised buttons and the unselected one isn't visibly "off". */
+.budget-segmented .budget-segment {
+  appearance: none;
+  border: none;
+  background: none;
+  box-shadow: none;
+  height: auto;
+  color: var(--text-muted);
+  font-size: 0.86em;
+  font-weight: 600;
+  padding: 0.35em 1.1em;
+  border-radius: 999px;
+  line-height: 1.4;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.budget-segmented .budget-segment:hover {
+  background: none;
+  color: var(--text-normal);
+}
+
+/* The strategy switch is a primary control, not a view filter tucked into a
+   card header, so it gets a size to match. It sits at the right-hand end of the
+   action bar, which otherwise ran out of buttons a third of the way across. */
+.budget-strategy-wrap {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+}
+
+.budget-segmented-lg {
+  padding: 4px;
+  gap: 3px;
+}
+
+.budget-segmented.budget-segmented-lg .budget-segment {
+  font-size: 0.95em;
+  padding: 0.5em 1.6em;
+}
+
+/* On a phone the action bar is a horizontal scroller, so a control parked at its
+   right-hand end would be off-screen until you thought to swipe for it. The
+   switch takes a row of its own under the buttons instead — which is why the bar
+   is allowed to wrap again here, with the buttons still nowrap inside their own
+   scrolling track. */
+@media (max-width: 700px) {
+  .budget-action-bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .budget-action-btn { flex: 0 0 auto; }
+
+  .budget-strategy-wrap {
+    flex: 0 0 100%;
+    margin-left: 0;
+    margin-top: 0.6em;
+  }
+  .budget-segmented-lg { display: flex; width: 100%; }
+  .budget-segmented.budget-segmented-lg .budget-segment {
+    flex: 1;
+    padding-inline: 0.6em;
+    min-height: 40px;
+  }
+}
+
+.budget-segmented .budget-segment.budget-segment-on,
+.budget-segmented .budget-segment.budget-segment-on:hover {
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+

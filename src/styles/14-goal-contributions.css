@@ -1,0 +1,51 @@
+/* ---- Savings goal contributions ---- */
+
+.budget-contrib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding: 0.45em 0.5em;
+  margin: 0 -0.5em;
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.budget-contrib-row:last-child { border-bottom: none; }
+
+.budget-contrib-row:hover {
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.budget-contrib-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.budget-contrib-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+  font-size: 0.76em;
+  color: var(--text-muted);
+}
+
+.budget-contrib-btns {
+  display: flex;
+  gap: 0.35em;
+  flex-shrink: 0;
+}
+
+.budget-goal-row .budget-collapsible {
+  margin-top: 0.6em;
+}
+
+.budget-goal-row .budget-collapsible-body {
+  max-height: 40vh;
+}
+

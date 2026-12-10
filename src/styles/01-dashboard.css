@@ -1,0 +1,563 @@
+.budget-dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2em 1.5em 4em;
+}
+
+@media (max-width: 700px) {
+  .budget-dashboard { padding: 1.2em 0.8em 3em; }
+}
+
+/* The dashboard's masthead. It was sized like a section label — 1.6em, left
+   aligned — which read as a descriptor of the pane rather than the name of the
+   thing.
+
+   Everything here is a theme variable, so the title re-tints when the user
+   changes their Obsidian accent or switches light/dark. Nothing recalculates:
+   custom properties cascade live, so the repaint is the browser's, not ours.
+
+   Every var carries a fallback, and that is load-bearing rather than tidiness.
+   `-webkit-text-fill-color: transparent` means an unresolvable gradient leaves
+   the title INVISIBLE, not merely off-colour, so a theme that defines none of
+   these must still produce a valid gradient. */
+.budget-title {
+  font-size: 1.62em;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 0.4em 0 1em;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  white-space: nowrap;
+
+  /* One hue, shaded across its length: pulled toward the body text colour at
+     the left, full accent through the middle, drifting toward cyan at the end.
+     Staying within a single hue is what keeps it from clashing with any theme
+     the user picks. The left blend toward --text-normal also sets a contrast
+     floor, which is what keeps it legible if an accent lands close to the
+     background. */
+  color: var(--text-accent, #7b6cd9);
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--text-accent, #7b6cd9) 55%, var(--text-normal, #dddddd)) 0%,
+    var(--text-accent, #7b6cd9) 55%,
+    color-mix(in srgb, var(--text-accent, #7b6cd9) 70%, var(--color-cyan, #00bfbc)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Hairline rules out to the pane edges. They are flex items of the title, so
+   they need their fill colour reset — the transparent text fill above would
+   otherwise be inherited and hide them. */
+.budget-title::before,
+.budget-title::after {
+  content: "";
+  flex: 1;
+  min-width: 0;
+  height: 1px;
+  -webkit-text-fill-color: initial;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--text-accent, #7b6cd9) 45%, var(--background-modifier-border, #555555)),
+    transparent
+  );
+}
+
+/* letter-spacing leaves a trailing space after the final letter, so the gap on
+   the right is one space wider than the one on the left. Pulling the right rule
+   back by exactly that re-centres the word between them. */
+.budget-title::after {
+  margin-left: -0.3em;
+}
+
+.budget-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  background:
+    linear-gradient(135deg, rgba(128, 128, 128, 0.06), rgba(128, 128, 128, 0.015)),
+    var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
+  padding: 1.7em 2em;
+  margin-bottom: 1.5em;
+  /* No flex-wrap here. It was right when the hero was a row of figures; on a
+     column stack it turns the three children into wrapped flex lines that
+     stretch to fill, which is where ~86px of dead air under the numbers came
+     from. Wrapping is the figures row's job now. */
+}
+
+.budget-hero-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
+/* The figures that qualify the headline number rather than compete with it. */
+/* The figures sit in a track each, so two numbers fill the bar instead of
+   huddling in its left third. auto-fit rather than a media query, because a
+   plugin pane's width has nothing to do with the viewport's. */
+.budget-hero-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1.6em;
+  /* Not `baseline`: grid baseline-aligns by padding the shorter item from
+     above, which left ~86px of dead air under two equally tall figures. And not
+     `end`, which was only right while the blocks were the same height — once
+     Spendable grows an "of $X allowance" subtitle, aligning bottoms drops the
+     figure beside it to match. Aligning tops keeps the labels, and therefore the
+     numbers under them, on the same line. */
+  align-items: flex-start;
+}
+
+/* With a fund in the hero the row is as tall as the fund tile, so the two
+   headline numbers scale up to fill it instead of sitting above dead space.
+   Sized off the row's own width (cqw) so three columns never overflow: in a
+   narrow pane it falls back to the normal size. Phones stack the figures, so
+   they keep their own sizes below. */
+.budget-hero-figures-tall {
+  container-type: inline-size;
+  align-items: stretch;
+}
+
+@media (min-width: 701px) {
+  /* The number takes the space between its label and any note under it and
+     sits in the middle of it, so what's left over reads as breathing room
+     around a large figure, not a gap below a small one. */
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-number,
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-number-sm {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+  }
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-number {
+    font-size: clamp(2.7em, 6cqw, 4.4em);
+  }
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-number-sm {
+    font-size: clamp(1.6em, 3.4cqw, 2.6em);
+  }
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-label,
+  .budget-hero-figures-tall > .budget-hero-block:not(.budget-fund) .budget-hero-sub {
+    font-size: clamp(0.85em, 1.3cqw, 1em);
+  }
+}
+
+.budget-hero-secondary {
+  opacity: 0.92;
+  padding-left: 1.4em;
+  border-left: 1px solid var(--background-modifier-border);
+}
+
+/* The ways to check the figure above. Set apart so the hero reads as a number
+   and its evidence, rather than one undifferentiated block. */
+.budget-hero-detail {
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 0.5em;
+}
+
+.budget-hero-detail .budget-collapsible {
+  margin: 0;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+.budget-hero-detail .budget-collapsible-summary {
+  padding: 0.45em 0;
+}
+
+.budget-hero-detail .budget-collapsible-body {
+  padding: 0 0 0.4em;
+}
+
+.budget-hero-label {
+  font-size: 0.85em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.budget-hero-number {
+  font-size: 2.7em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-hero-number.budget-positive {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--text-success, #4caf50) 45%, transparent);
+}
+
+.budget-hero-number.budget-negative {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--text-error, #e05c5c) 40%, transparent);
+}
+
+.budget-hero-number-sm {
+  font-size: 1.6em;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+/* Sits under a hero figure to qualify it — "of $350 allowance". Deliberately
+   quiet: it explains the number above it rather than competing with it. */
+.budget-hero-sub {
+  margin-top: 0.3em;
+  font-size: 0.78em;
+  line-height: 1.3;
+  color: var(--text-faint, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-positive { color: var(--text-success, #4caf50); }
+.budget-negative { color: var(--text-error, #e05c5c); }
+
+/* Keep the sweep modal's leading paragraphs readable rather than cramped. */
+.budget-sweep-modal > p {
+  line-height: 1.5;
+  margin: 0.4em 0 0.8em;
+}
+
+/* An undecided sweep sits on the Overview until it's acted on, so the button
+   has to sit alongside the message rather than wrap under it. */
+.budget-sweep-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  justify-content: space-between;
+}
+
+/* The picked transaction in Mark Paid. Selection has to be visible at a glance,
+   since linking the wrong one silently misfiles a payment. */
+.budget-apply-row.budget-apply-chosen {
+  background: color-mix(in srgb, var(--text-accent) 12%, transparent);
+  border-radius: var(--radius-s, 4px);
+}
+
+.budget-amount-hint {
+  font-weight: 600;
+  padding: 0.5em 0.8em;
+  border-radius: 6px;
+  background: var(--background-secondary);
+}
+
+.budget-tx-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.budget-fixed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-fixed-row:last-child {
+  border-bottom: none;
+}
+
+.budget-fixed-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-fixed-paid {
+  opacity: 0.55;
+}
+
+.budget-fixed-paid .budget-fixed-name {
+  text-decoration: line-through;
+}
+
+/* Some rows use the name cell as a two-line text column — a label plus the
+   detail under it — rather than a single bill name. The ellipsis that keeps a
+   long merchant on one line was truncating that detail mid-sentence in a narrow
+   pane ("~$176.10 each · typ"), so those cells wrap instead. */
+.budget-fixed-name.budget-buffer-text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.budget-warning {
+  /* Do NOT use --background-modifier-error with --text-error: both resolve to
+     red in dark themes, making the text invisible against its own background. */
+  background: rgba(224, 92, 92, 0.12);
+  border-left: 3px solid var(--text-error, #e05c5c);
+  color: var(--text-normal);
+  border-radius: 6px;
+  padding: 0.8em 1.2em;
+  margin-bottom: 1.5em;
+  font-weight: 500;
+}
+
+.budget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.2em;
+  margin-bottom: 1.2em;
+}
+
+.budget-card {
+  background: var(--background-primary-alt, var(--background-secondary));
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  padding: 1.3em 1.5em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease;
+}
+
+.budget-card:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.budget-card h4 {
+  margin-top: 0;
+  margin-bottom: 0.6em;
+}
+
+.budget-empty {
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.budget-muted {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.budget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.budget-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.4em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-wrap: wrap;
+}
+
+.budget-list li:last-child {
+  border-bottom: none;
+}
+
+.budget-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-reason {
+  width: 100%;
+}
+
+.budget-tx-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.4em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-tx-row:last-child {
+  border-bottom: none;
+}
+
+.budget-tx-text {
+  font-size: 0.92em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-btn {
+  flex-shrink: 0;
+  border-radius: 20px;
+  padding: 0.35em 0.95em;
+  font-size: 0.82em;
+  font-weight: 500;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.budget-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border-color: var(--text-muted);
+}
+
+.budget-btn:active { transform: scale(0.97); }
+
+.budget-btn.mod-cta,
+.budget-action-btn.mod-cta {
+  background: linear-gradient(135deg, var(--text-accent, #7b6cd9), color-mix(in srgb, var(--text-accent, #7b6cd9) 62%, #3aa6d8));
+  color: #fff;
+  border: none;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--text-accent, #7b6cd9) 35%, transparent);
+}
+
+.budget-btn.mod-cta:hover,
+.budget-action-btn.mod-cta:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--text-accent, #7b6cd9) 45%, transparent);
+}
+
+.budget-btn-danger {
+  color: var(--text-error, #e05c5c);
+}
+
+.budget-pie-card {
+  margin-bottom: 1.2em;
+}
+
+.budget-pie-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-bottom: 0.6em;
+}
+
+.budget-pie-header h4 {
+  margin: 0;
+}
+
+.budget-range-select {
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 0.3em 0.6em;
+  font-size: 0.85em;
+}
+
+.budget-legend-clickable {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 0.25em 0.4em;
+  margin: 0 -0.4em;
+}
+
+.budget-legend-clickable:hover {
+  background: var(--background-modifier-hover);
+}
+
+.budget-drilldown {
+  margin-top: 1em;
+  padding-top: 0.8em;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.budget-drilldown h5 {
+  margin: 0 0 0.5em 0;
+}
+
+.budget-pie-wrap {
+  display: flex;
+  gap: 2.4em;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.budget-pie-chart svg {
+  display: block;
+}
+
+/* One tall column left the amounts stranded an inch from their labels on a
+   wide pane. Flowing into as many columns as fit keeps each row short enough
+   to read across, and turns the dead space to the chart's right into content. */
+.budget-pie-legend {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0 2em;
+  align-content: start;
+}
+
+.budget-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.25em 0;
+}
+
+.budget-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.budget-legend-label {
+  flex: 1;
+}
+
+.budget-legend-amount {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.budget-rule-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-rule-row:last-child {
+  border-bottom: none;
+}
+
+.budget-rule-text-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-rule-pattern {
+  font-size: 0.82em;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-rule-label {
+  font-weight: 600;
+  margin-top: 0.1em;
+}
+
+.budget-rule-btn-col {
+  display: flex;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+

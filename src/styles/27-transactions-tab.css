@@ -1,0 +1,182 @@
+/* ============================================================
+   Transactions tab — label inbox
+   ============================================================ */
+
+/* Recent transactions is the tab's main content now, full width. */
+.budget-recent-card { margin-bottom: 1.2em; }
+
+.budget-inbox { margin-bottom: 1.2em; }
+
+/* The notification. Neutral surface, one red dot — an unread count, not an
+   alarm; the rest of the plugin keeps bookkeeping calm, and so does this. */
+.budget-inbox-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6em 1.1em;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text-normal);
+  background: var(--background-primary-alt, var(--background-secondary));
+  border: 1px solid rgba(var(--color-red-rgb, 233, 49, 71), 0.35);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, border-radius 0.28s ease;
+}
+
+.budget-inbox-badge:hover {
+  background: rgba(var(--color-red-rgb, 233, 49, 71), 0.07);
+  border-color: rgba(var(--color-red-rgb, 233, 49, 71), 0.55);
+}
+
+.budget-inbox-badge:focus-visible {
+  outline: 2px solid var(--interactive-accent, #7b6cd9);
+  outline-offset: 2px;
+}
+
+.budget-inbox-dot {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-red, #e93147);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 3px rgba(var(--color-red-rgb, 233, 49, 71), 0.18);
+  animation: budget-inbox-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes budget-inbox-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.budget-inbox-text { flex: 1 1 auto; min-width: 0; }
+
+.budget-inbox-action {
+  flex: 0 0 auto;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* A drawn chevron: points down closed, up open. */
+.budget-inbox-chevron {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin: 0 0.2em 0.25em 0;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.28s ease, margin 0.28s ease;
+}
+
+.budget-inbox-open .budget-inbox-chevron {
+  transform: rotate(-135deg);
+  margin-bottom: -0.2em;
+}
+
+/* Open, the badge and the panel read as one surface that grew downward. */
+.budget-inbox-open .budget-inbox-badge {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* The slide. Animating grid rows from 0fr to 1fr reaches the content's real
+   height with no measuring, and because the panel is in the page flow the card
+   below is pushed down with it. */
+.budget-inbox-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.budget-inbox-open .budget-inbox-panel { grid-template-rows: 1fr; }
+
+/* Hidden once closed — not just clipped — so its buttons drop out of the tab
+   order and screen readers. The delay lets the close finish sliding first. */
+.budget-inbox-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 0.3s;
+}
+
+.budget-inbox-open .budget-inbox-panel-inner {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.budget-inbox-list {
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-color: rgba(var(--color-red-rgb, 233, 49, 71), 0.35);
+  padding-top: 0.6em;
+  padding-bottom: 0.6em;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.22s ease, transform 0.3s ease;
+}
+
+.budget-inbox-open .budget-inbox-list {
+  opacity: 1;
+  transform: none;
+}
+
+.budget-inbox-label-btn { min-height: 32px; }
+
+/* Possible transfers between your own accounts: both halves, then the two
+   answers under them. */
+.budget-transfer-intro { font-size: 0.85em; margin: 0 0 0.6em; }
+.budget-transfer-all { margin-bottom: 0.6em; }
+.budget-transfer-pair {
+  padding: 0.35em 0 0.6em;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.budget-transfer-pair:last-of-type { border-bottom: none; }
+.budget-transfer-half.budget-recent-row { border-bottom: none; padding: 0.2em 0; }
+.budget-transfer-btns { margin-top: 0.3em; }
+
+/* Confirmed transfers, when shown, sit back from the rest. */
+.budget-recent-transfer { opacity: 0.6; }
+.budget-recent-hidden {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.5em;
+  font-size: 0.85em;
+}
+
+/* Savings transfers waiting for a goal: the goal buttons wrap onto their own
+   line under the transfer, since there can be several. */
+.budget-goal-inbox { margin-top: 0.4em; }
+.budget-goal-inbox-row { flex-wrap: wrap; }
+.budget-goal-inbox-btns {
+  flex-basis: 100%;
+  margin-top: 0.1em;
+}
+
+.budget-inbox-more {
+  margin: 0.6em 0 0.1em;
+  font-size: 0.85em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-inbox-panel,
+  .budget-inbox-panel-inner,
+  .budget-inbox-list,
+  .budget-inbox-chevron,
+  .budget-inbox-badge { transition: none; }
+  .budget-inbox-dot { animation: none; }
+}
+

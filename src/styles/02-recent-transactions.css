@@ -1,0 +1,60 @@
+/* ---- Recent transactions feed ---- */
+
+.budget-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-recent-row:last-child {
+  border-bottom: none;
+}
+
+.budget-recent-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.budget-recent-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-recent-date {
+  font-size: 0.78em;
+  color: var(--text-muted);
+}
+
+.budget-recent-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  flex-shrink: 0;
+}
+
+.budget-badge {
+  font-size: 0.75em;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  background: var(--background-modifier-border);
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+
+.budget-badge-empty {
+  background: transparent;
+  border: 1px dashed var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.budget-badge-override {
+  border: 1px solid var(--text-accent, #7b6cd9);
+}
+

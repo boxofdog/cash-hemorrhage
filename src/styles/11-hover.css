@@ -1,0 +1,51 @@
+/* ============================================================
+   Tactile hover states on interactive rows
+   ============================================================ */
+
+.budget-recent-row,
+.budget-sub-row,
+.budget-debt-row,
+.budget-legend-row,
+.budget-goal-row,
+.budget-tx-row,
+.budget-fixed-row,
+.budget-apply-row,
+.budget-rule-row,
+.budget-cat-row {
+  border-radius: 8px;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.budget-recent-row:hover,
+.budget-sub-row:hover,
+.budget-debt-row:hover,
+.budget-legend-row:hover,
+.budget-goal-row:hover,
+.budget-tx-row:hover,
+.budget-fixed-row:hover,
+.budget-apply-row:hover,
+.budget-rule-row:hover,
+.budget-cat-row:hover {
+  background: rgba(128, 128, 128, 0.06);
+  transform: translateY(-1px);
+}
+
+/* rows that already carry side padding shouldn't jump when highlighted */
+.budget-recent-row,
+.budget-debt-row,
+.budget-goal-row,
+.budget-tx-row,
+.budget-fixed-row,
+.budget-rule-row,
+.budget-cat-row,
+.budget-apply-row {
+  padding-left: 0.5em;
+  padding-right: 0.5em;
+  margin-left: -0.5em;
+  margin-right: -0.5em;
+}
+
+.budget-legend-clickable:hover {
+  background: rgba(128, 128, 128, 0.09);
+}
+

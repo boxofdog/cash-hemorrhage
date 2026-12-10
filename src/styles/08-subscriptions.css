@@ -1,0 +1,149 @@
+/* ---- Subscription audit ---- */
+
+.budget-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-bottom: 0.4em;
+}
+
+.budget-sub-head h4 { margin: 0; }
+
+.budget-sub-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-sub-savings {
+  background: var(--background-secondary);
+  border-radius: 6px;
+  padding: 0.5em 0.7em;
+  margin-bottom: 0.6em;
+}
+
+/* Three columns, matching the three actual children: text, amount, controls.
+   The cadence <select> lives INSIDE the controls column, so declaring a
+   separate column for it made the controls overflow across the amount. */
+.budget-sub-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(88px, auto) auto;
+  align-items: center;
+  gap: 0.5em 1em;
+  padding: 0.6em 0.5em;
+  margin: 0 -0.5em;
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+  .budget-sub-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .budget-sub-amt-col { grid-column: 2; }
+  .budget-sub-btn-col { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+.budget-sub-row:last-child { border-bottom: none; }
+
+.budget-sub-cancel { opacity: 0.6; }
+
+.budget-sub-cancel .budget-sub-name > span:first-child {
+  text-decoration: line-through;
+}
+
+/* A flagged row is dimmed because it's leaving. Once there's finally evidence
+   it actually stopped, it's the row that wants a click — so it comes back up
+   to full strength and picks up an accent edge. */
+.budget-sub-confirmable {
+  opacity: 1;
+  border-left: 2px solid var(--interactive-accent, #7b6cd9);
+  padding-left: 0.6em;
+}
+
+/* Full size on the container so the button inside lands at exactly the same
+   size as its siblings in the row — .budget-btn is 0.82em, and nesting it in
+   the 0.76em meta font would compound the two. The explanation carries the
+   small size itself instead. */
+/* Two-class selector on purpose: .budget-sub-meta is declared twice, the later
+   of the two below this rule, so a single-class selector here loses the
+   font-size on source order alone. */
+.budget-sub-meta.budget-sub-ready {
+  font-size: 1em;
+  color: var(--interactive-accent, #7b6cd9);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  flex-wrap: wrap;
+  margin-top: 0.3em;
+}
+
+.budget-sub-ready > span { font-size: 0.76em; }
+
+.budget-sub-cta { white-space: nowrap; }
+
+.budget-sub-watch {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.budget-sub-gone {
+  margin-top: 0.8em;
+  padding-top: 0.7em;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.budget-sub-text-col { min-width: 0; }
+
+.budget-sub-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
+
+.budget-sub-meta {
+  font-size: 0.76em;
+  color: var(--text-muted);
+}
+
+.budget-sub-amt-col {
+  text-align: right;
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-sub-btn-col {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.budget-badge-keep {
+  background: transparent;
+  border: 1px solid var(--text-success, #4caf50);
+  color: var(--text-success, #4caf50);
+  font-weight: 400;
+}
+
+.budget-btn-danger-active {
+  background: var(--background-modifier-error, rgba(224, 92, 92, 0.2));
+  color: var(--text-error, #e05c5c);
+}
+
+.budget-modal-section {
+  margin-top: 1.2em;
+  margin-bottom: 0.2em;
+  font-size: 1em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+

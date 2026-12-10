@@ -1,0 +1,13 @@
+/* ============================================================
+   Pie sizing — the SVGs no longer carry width/height attributes
+   so they can scale, which means this rule is load-bearing on
+   DESKTOP too, not just mobile.
+   ============================================================ */
+
+.budget-pie-chart svg {
+  display: block;
+  width: 232px;
+  height: 232px;
+  flex-shrink: 0;
+}
+

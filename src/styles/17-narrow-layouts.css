@@ -1,0 +1,142 @@
+/* ============================================================
+   Narrow layouts (phones, and narrow desktop split panes)
+   ============================================================ */
+
+@media (max-width: 700px) {
+  .budget-dashboard {
+    padding: 1em 0.75em 3em;
+  }
+
+  .budget-title {
+    font-size: 1.12em;
+    letter-spacing: 0.18em;
+    gap: 0.7em;
+  }
+  .budget-title::after { margin-left: -0.18em; }
+
+  /* One column — two 320px cards can't sit side by side here */
+  .budget-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9em;
+  }
+
+  .budget-card {
+    padding: 1em 0.9em;
+    border-radius: 10px;
+  }
+
+  /* Hero stacks instead of squeezing two big numbers onto one line */
+  .budget-hero {
+    flex-direction: column;
+    gap: 1.1em;
+    padding: 1.2em 1.1em;
+  }
+  .budget-hero-number { font-size: 2.2em; }
+  .budget-hero-number-sm { font-size: 1.35em; }
+
+  /* Tabs scroll horizontally rather than compressing to unreadable slivers */
+  .budget-tabs {
+    gap: 0.15em;
+    padding: 0.25em;
+    -webkit-overflow-scrolling: touch;
+  }
+  .budget-tab {
+    flex: 0 0 auto;
+    padding: 0.55em 0.85em;
+    font-size: 0.85em;
+  }
+
+  /* Action bar becomes a swipeable strip */
+  .budget-action-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.9em;
+    margin-bottom: 1em;
+  }
+  .budget-action-bar::-webkit-scrollbar { display: none; }
+  .budget-action-btn { flex: 0 0 auto; }
+
+  /* Pie and legend stack */
+  .budget-pie-wrap {
+    flex-direction: column;
+    gap: 1em;
+    align-items: stretch;
+  }
+  .budget-pie-chart {
+    display: flex;
+    justify-content: center;
+  }
+  .budget-pie-chart svg {
+    width: min(200px, 58vw);
+    height: auto;
+  }
+  .budget-pie-legend { min-width: 0; }
+
+  /* SVG chart labels are unreadable at 10px on a phone */
+  .budget-chart-wrap svg text { font-size: 13px; }
+
+  /* Rows stack: label on top, controls beneath, full width */
+  .budget-sub-row {
+    grid-template-columns: 1fr auto;
+    gap: 0.5em 0.6em;
+  }
+  .budget-sub-btn-col {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .budget-cadence-select,
+  .budget-debt-row,
+  .budget-recent-row,
+  .budget-fixed-row,
+  .budget-rule-row,
+  .budget-cat-row,
+  .budget-apply-row,
+  .budget-contrib-row,
+  .budget-tx-row {
+    flex-wrap: wrap;
+    row-gap: 0.45em;
+  }
+
+  .budget-debt-btn-col,
+  .budget-rule-btn-col,
+  .budget-cat-btn-col,
+  .budget-goal-btns,
+  .budget-contrib-btns {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .budget-recent-main,
+  .budget-tx-text,
+  .budget-rule-text-col,
+  .budget-cat-text-col,
+  .budget-apply-label {
+    flex-basis: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .budget-tx-text { white-space: normal; overflow: visible; }
+
+  .budget-target-input { width: 100%; }
+
+  .budget-period-bar,
+  .budget-sub-head,
+  .budget-debt-head,
+  .budget-pie-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35em;
+  }
+
+  .budget-range-select { width: 100%; }
+
+  .budget-collapsible-body { max-height: none; }
+  .budget-settings-rules,
+  .budget-settings-cats,
+  .budget-apply-list { max-height: 60vh; }
+}
+

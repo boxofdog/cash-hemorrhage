@@ -1,0 +1,213 @@
+/* ============================================================
+   Relocation Mode
+   ============================================================ */
+
+.budget-reloc-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2em;
+  flex-wrap: wrap;
+  background:
+    linear-gradient(135deg, rgba(224, 168, 92, 0.16), rgba(224, 92, 92, 0.1)),
+    var(--background-secondary);
+  border: 1px solid color-mix(in srgb, var(--text-warning, #e0a85c) 45%, transparent);
+  border-left: 5px solid var(--text-warning, #e0a85c);
+  border-radius: 12px;
+  padding: 1.1em 1.4em;
+  margin-bottom: 1.1em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.budget-reloc-imminent {
+  border-color: color-mix(in srgb, var(--text-error, #e05c5c) 55%, transparent);
+  border-left-color: var(--text-error, #e05c5c);
+  background:
+    linear-gradient(135deg, rgba(224, 92, 92, 0.2), rgba(224, 92, 92, 0.08)),
+    var(--background-secondary);
+}
+
+.budget-reloc-past {
+  border-left-color: var(--text-muted);
+  background: var(--background-secondary);
+  opacity: 0.9;
+}
+
+.budget-reloc-left { flex: 1; min-width: 220px; }
+
+.budget-reloc-title {
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.budget-reloc-sub {
+  font-size: 0.84em;
+  color: var(--text-muted);
+  margin-top: 0.25em;
+}
+
+.budget-reloc-count { text-align: right; flex-shrink: 0; }
+
+.budget-reloc-days {
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-warning, #e0a85c);
+}
+
+.budget-reloc-imminent .budget-reloc-days { color: var(--text-error, #e05c5c); }
+.budget-reloc-past .budget-reloc-days { color: var(--text-muted); }
+
+.budget-reloc-days-label {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-top: 0.15em;
+}
+
+/* ---- pinned moving fund ---- */
+
+.budget-pinned-goal {
+  border: 1px solid color-mix(in srgb, var(--text-warning, #e0a85c) 40%, transparent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.2em;
+}
+
+.budget-pinned-track {
+  height: 16px;
+  margin-top: 0.15em;
+}
+
+/* Striped so the moving fund never reads as just another sinking fund */
+.budget-pinned-fill {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--text-warning, #e0a85c),
+    var(--text-warning, #e0a85c) 9px,
+    color-mix(in srgb, var(--text-warning, #e0a85c) 62%, #000) 9px,
+    color-mix(in srgb, var(--text-warning, #e0a85c) 62%, #000) 18px
+  );
+  background-color: var(--text-warning, #e0a85c);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--text-warning, #e0a85c) 50%, transparent);
+  animation: budget-stripe 1.1s linear infinite;
+}
+
+.budget-pinned-done {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--text-success, #4caf50),
+    var(--text-success, #4caf50) 9px,
+    color-mix(in srgb, var(--text-success, #4caf50) 65%, #000) 9px,
+    color-mix(in srgb, var(--text-success, #4caf50) 65%, #000) 18px
+  );
+  background-color: var(--text-success, #4caf50);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--text-success, #4caf50) 45%, transparent);
+}
+
+@keyframes budget-stripe {
+  from { background-position: 0 0; }
+  to   { background-position: 25px 0; }
+}
+
+.budget-badge-pinned {
+  background: transparent;
+  border: 1px solid var(--text-warning, #e0a85c);
+  color: var(--text-warning, #e0a85c);
+  font-weight: 600;
+}
+
+/* An empty state is a note, not a card's worth of content. Left at full card
+   padding it was the second thing on the page and the largest thing saying
+   nothing. */
+.budget-reloc-hint {
+  border-style: dashed;
+  margin-bottom: 1.2em;
+  padding: 0.85em 1.2em;
+  box-shadow: none;
+}
+
+.budget-reloc-hint p {
+  margin: 0;
+}
+
+.budget-reloc-hint p + button {
+  margin-top: 0.7em;
+}
+
+@media (max-width: 700px) {
+  .budget-reloc-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7em;
+  }
+  .budget-reloc-count { text-align: left; }
+  .budget-reloc-days { font-size: 2.2em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-pinned-fill { animation: none; }
+}
+
+.budget-hero-basis {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 0.74em;
+  color: var(--text-muted);
+  margin-top: 0.4em;
+  flex-wrap: wrap;
+}
+
+/* Which balance "on hand" is and where it came from: its own line under the
+   basis and its button. */
+.budget-hero-source {
+  flex-basis: 100%;
+  order: 1;
+  font-size: 0.95em;
+  color: var(--text-faint);
+  margin-top: -0.2em;
+}
+
+.budget-basis-btn {
+  padding: 0.15em 0.7em;
+  border-radius: 20px;
+  font-size: 0.95em;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.budget-basis-btn:hover {
+  color: var(--text-normal);
+  border-color: var(--text-muted);
+}
+
+/* Delete actions read as destructive without shouting */
+.budget-btn-danger {
+  color: var(--text-error, #e05c5c);
+  border-color: color-mix(in srgb, var(--text-error, #e05c5c) 30%, var(--background-modifier-border));
+}
+
+.budget-btn-danger:hover {
+  background: color-mix(in srgb, var(--text-error, #e05c5c) 14%, transparent);
+  border-color: var(--text-error, #e05c5c);
+  color: var(--text-error, #e05c5c);
+}
+
+/* ---- smart discretionary buffer ---- */
+
+.budget-buffer-text { display: flex; flex-direction: column; gap: 0.12em; }
+
+.budget-buffer-sub {
+  font-size: 0.74em;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+

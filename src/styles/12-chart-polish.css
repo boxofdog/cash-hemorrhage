@@ -1,0 +1,93 @@
+/* ============================================================
+   Chart polish
+   ============================================================ */
+
+/* Depth on the burndown / trend lines only — <line> gridlines and <text>
+   labels are deliberately excluded so they stay crisp. */
+.budget-progress-card .budget-chart-wrap svg path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.2));
+}
+
+.budget-chart-wrap svg rect:not(.budget-chart-hit) {
+  transition: opacity 0.15s ease;
+}
+
+.budget-chart-wrap svg rect:not(.budget-chart-hit):hover {
+  opacity: 0.82;
+}
+
+/* Bar chart bars get a softer lift */
+.budget-card .budget-chart-wrap svg rect:not(.budget-chart-hit) {
+  filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.12));
+}
+
+/* Pie slices: subtle separation and a lift on hover */
+.budget-pie-chart svg path {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  transform-origin: 100px 100px;
+}
+
+.budget-pie-chart svg path:hover {
+  opacity: 0.88;
+  transform: scale(1.03);
+}
+
+.budget-pie-chart svg {
+  filter: drop-shadow(0px 6px 14px rgba(0, 0, 0, 0.14));
+}
+
+/* Progress bars: rounded, with a soft sheen */
+.budget-progress-track {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.budget-progress-fill {
+  background: linear-gradient(
+    90deg,
+    var(--text-accent, #7b6cd9),
+    color-mix(in srgb, var(--text-accent, #7b6cd9) 65%, #3aa6d8)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-accent, #7b6cd9) 40%, transparent);
+}
+
+.budget-progress-done {
+  background: linear-gradient(
+    90deg,
+    var(--text-success, #4caf50),
+    color-mix(in srgb, var(--text-success, #4caf50) 70%, #9ad36f)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-success, #4caf50) 40%, transparent);
+}
+
+.budget-progress-over {
+  background: linear-gradient(
+    90deg,
+    var(--text-error, #e05c5c),
+    color-mix(in srgb, var(--text-error, #e05c5c) 70%, #f0a05c)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-error, #e05c5c) 35%, transparent);
+}
+
+/* A goal kept in checking when checking holds less than what's set aside in it:
+   an unfilled, dashed red line. After the sheen rules above, and more specific,
+   so it wins over them. */
+.budget-progress-track.budget-progress-short {
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--text-error, #e05c5c);
+}
+
+.budget-progress-track.budget-progress-short .budget-progress-fill,
+.budget-progress-track.budget-progress-short .budget-progress-done {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--text-error, #e05c5c) 0 6px,
+    transparent 6px 10px
+  );
+  box-shadow: none;
+}
+
+.budget-short-note { color: var(--text-error, #e05c5c); }
+

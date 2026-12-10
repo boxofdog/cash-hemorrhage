@@ -1,0 +1,61 @@
+/* ---- Smart target tuner ---- */
+
+.budget-tuner-baseline {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin-bottom: 0.2em;
+}
+
+.budget-tuner-preview {
+  background: var(--background-secondary);
+  border-radius: 10px;
+  padding: 1em 1.2em;
+  margin: 1em 0 0.6em;
+  text-align: center;
+}
+
+.budget-tuner-target {
+  font-size: 1.7em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.budget-tuner-saved {
+  font-size: 0.9em;
+  color: var(--text-muted);
+  margin-top: 0.3em;
+}
+
+.budget-tuner-slider-wrap {
+  padding: 0.4em 0.2em 0.2em;
+}
+
+.budget-tuner-slider {
+  width: 100%;
+  accent-color: var(--text-accent, #7b6cd9);
+  cursor: pointer;
+}
+
+.budget-tuner-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72em;
+  color: var(--text-muted);
+  margin-top: 0.2em;
+}
+
+/* Tune button sits inline with the category name */
+.budget-goal-name .budget-btn {
+  font-size: 0.72em;
+  padding: 0.2em 0.7em;
+}
+
+.budget-goal-meta {
+  display: flex;
+  gap: 0.4em;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+

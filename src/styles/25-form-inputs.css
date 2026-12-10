@@ -1,0 +1,47 @@
+/* ============================================================
+   Form inputs — date pickers, money fields, live field notes
+   ============================================================ */
+
+/* Native pickers draw their own calendar icon and popup; color-scheme makes
+   both follow the theme instead of showing a black icon on a dark field. */
+.theme-light .budget-date-input { color-scheme: light; }
+.theme-dark .budget-date-input { color-scheme: dark; }
+
+.budget-date-input {
+  min-width: 10.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.budget-date-input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
+.budget-money-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-money-input.budget-input-invalid,
+.budget-money-input.budget-input-invalid:focus {
+  border-color: var(--text-error, #e05c5c);
+  box-shadow: 0 0 0 1px var(--text-error, #e05c5c);
+}
+
+/* One line under a field's description. flex-basis lets it take its own row
+   when the host is a wrapping flex container (the category row buttons). */
+.budget-field-note {
+  display: block;
+  flex-basis: 100%;
+  margin-top: 0.3em;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+.budget-field-note.budget-field-note-warn {
+  color: var(--text-error, #e05c5c);
+  font-weight: 500;
+}
+

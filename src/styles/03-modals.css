@@ -1,0 +1,67 @@
+/* ---- Modal bits ---- */
+
+.budget-modal-merchant {
+  font-weight: 600;
+  font-size: 1.05em;
+  margin-bottom: 0.1em;
+}
+
+.budget-modal-raw {
+  font-size: 0.78em;
+  margin-top: 0;
+  word-break: break-word;
+}
+
+.budget-modal-btn-row {
+  display: flex;
+  gap: 0.6em;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 1em;
+}
+
+/* ---- Label window ---- */
+/* The name and amount on one line, the bank's text small under them. */
+.budget-label-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+.budget-label-head .budget-label-name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.budget-label-amount {
+  font-size: 1.15em;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.budget-label-raw {
+  font-size: 0.78em;
+  margin: 0.25em 0 0.9em;
+  overflow-wrap: anywhere;
+}
+/* "Applies to: …" — one quiet line until opened. */
+.budget-label-scope { margin-top: 0.3em; }
+.budget-label-scope > summary {
+  cursor: pointer;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  padding: 0.4em 0;
+  overflow-wrap: anywhere;
+}
+.budget-label-scope[open] > summary { color: var(--text-normal); }
+/* The transfer answer sits apart, on the left; the two real answers together
+   on the right, sharing the width on a phone. */
+.budget-label-btns .budget-label-transfer { margin-right: auto; }
+.budget-label-answers { display: flex; gap: 0.6em; margin-left: auto; }
+@media (max-width: 480px) {
+  .budget-label-answers { width: 100%; }
+  .budget-label-answers > button { flex: 1; }
+}
+body.is-mobile .budget-label-answers { width: 100%; }
+body.is-mobile .budget-label-answers > button { flex: 1; }
+

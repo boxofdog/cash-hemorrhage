@@ -1,0 +1,87 @@
+/* ---- Progress bars (goals + budget targets) ---- */
+
+.budget-goal-row {
+  padding: 0.7em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-goal-row:last-child { border-bottom: none; }
+
+.budget-goal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8em;
+  margin-bottom: 0.4em;
+}
+
+.budget-goal-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.budget-progress-track {
+  position: relative;
+  display: flex;
+  height: 10px;
+  background: var(--background-modifier-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  background: var(--text-accent, #7b6cd9);
+  border-radius: 999px 0 0 999px;
+  transition: width 0.2s ease;
+}
+
+.budget-progress-done {
+  background: var(--text-success, #4caf50);
+  border-radius: 999px;
+}
+
+.budget-progress-over {
+  background: var(--text-error, #e05c5c);
+  border-radius: 999px 0 0 999px;
+}
+
+.budget-progress-spill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--text-error, #e05c5c),
+    var(--text-error, #e05c5c) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.budget-goal-meta {
+  font-size: 0.78em;
+  color: var(--text-muted);
+  margin-top: 0.35em;
+}
+
+.budget-goal-btns {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 0.5em;
+}
+
+.budget-goals-card { margin-bottom: 1.2em; }
+
+.budget-target-input {
+  width: 92px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 0.28em 0.5em;
+  font-size: 0.8em;
+}
+

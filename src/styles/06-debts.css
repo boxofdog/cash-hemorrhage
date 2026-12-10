@@ -1,0 +1,206 @@
+/* ---- Debt card ---- */
+
+.budget-debt-card, .budget-progress-card {
+  margin-bottom: 1.2em;
+}
+
+.budget-debt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-bottom: 0.5em;
+}
+
+.budget-debt-head h4 { margin: 0; }
+/* The total, then Add loan, pushed right together. */
+.budget-debt-head .budget-debt-total { margin-left: auto; }
+.budget-debt-head .budget-debt-add { font-size: 0.85em; }
+
+/* ---- Loans ---- */
+.budget-loan-extra { color: var(--text-accent); }
+.budget-loan-closed { opacity: 0.8; }
+.budget-loan-more { margin: 0.3em 0 0.2em; }
+.budget-loan-more > summary {
+  cursor: pointer;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  padding: 0.4em 0;
+}
+.budget-loan-result {
+  font-weight: 600;
+  margin: 0.6em 0 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.budget-loan-result:empty, .budget-loan-pick:empty { display: none; }
+.budget-loan-pick {
+  margin: 0.4em 0;
+  padding: 0.5em 0.7em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+}
+.budget-loan-pick-title { font-size: 0.85em; color: var(--text-muted); margin-bottom: 0.3em; }
+.budget-loan-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+/* A quiet, text-like button: "Added by mistake? Delete it". */
+button.budget-link-btn.budget-link-btn,
+button.budget-link-btn.budget-link-btn:hover {
+  background: none;
+  box-shadow: none;
+}
+
+.budget-link-btn {
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+.budget-loan-delete { margin-right: auto; }
+
+.budget-debt-total {
+  font-size: 1.15em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-debt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.6em 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-wrap: wrap;
+}
+
+.budget-debt-row:last-child { border-bottom: none; }
+
+.budget-debt-text-col { flex: 1; min-width: 160px; }
+
+/* "3 payments applied", a quiet link under the row that opens the list. */
+.budget-debt-applied-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 0.15em;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.budget-debt-applied-toggle:hover { color: var(--text-normal); }
+
+.budget-debt-applied-chevron {
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.budget-debt-applied-chevron.is-open { transform: rotate(45deg); }
+
+/* The list opens across the whole row, under the figures and buttons. */
+.budget-debt-applied-list {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  max-width: 34em;
+  margin-top: 0.2em;
+  padding-left: 0.8em;
+  border-left: 2px solid var(--background-modifier-border);
+}
+
+/* Name and amount on one line, the three buttons under them, small. Scoped to
+   the list so it outranks the general apply-row layout further down. */
+.budget-debt-applied-list .budget-applied-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.15em 0.8em;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.budget-debt-applied-list .budget-applied-row .budget-amount { grid-column: 2; grid-row: 1; }
+
+.budget-applied-btns {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+
+.budget-applied-btns .budget-btn {
+  padding: 0.2em 0.75em;
+  font-size: 0.85em;
+}
+
+.budget-debt-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
+
+.budget-debt-meta {
+  font-size: 0.78em;
+  color: var(--text-muted);
+}
+
+/* Where a card's balance came from: the anchor, then what posted since. Quieter
+   than the meta line above it, because it explains rather than states. */
+.budget-debt-seam {
+  color: var(--text-faint, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+/* The card's ledger is far enough behind that the balance is probably
+   incomplete. Warn rather than error — it's stale, not wrong. */
+.budget-debt-stale {
+  color: var(--text-warning, var(--text-accent));
+}
+
+.budget-debt-amt-col {
+  font-size: 1.05em;
+  flex-shrink: 0;
+}
+
+.budget-debt-btn-col {
+  display: flex;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+
+.budget-badge-warn {
+  background: transparent;
+  border: 1px solid var(--text-error, #e05c5c);
+  color: var(--text-error, #e05c5c);
+  font-weight: 400;
+}
+
+/* The six-month trend can be wider than a phone; scroll it rather than clip it. */
+.budget-trend-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.budget-chart-wrap {
+  margin: 0.5em 0 0.8em;
+}
+

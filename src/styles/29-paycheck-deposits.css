@@ -1,0 +1,24 @@
+/* ============================================================
+   Enter Paycheck: recent deposits
+   ============================================================ */
+
+/* Each row is a <label>, so the whole row picks the deposit. */
+.budget-deposit-row { cursor: pointer; min-height: 40px; box-sizing: border-box; }
+.budget-deposit-row input[type="radio"] { flex: 0 0 auto; margin: 0; }
+.budget-deposit-list { margin-bottom: 0.6em; }
+.budget-deposit-row .budget-apply-label { overflow-wrap: anywhere; }
+
+/* Narrow screens give every pick-list label a line of its own. Here that would
+   strand the radio above its row, so it stays beside the name, with the amount
+   beneath. */
+@media (max-width: 700px) {
+  .budget-apply-row.budget-deposit-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.15em 0.7em;
+  }
+  .budget-deposit-row .budget-apply-label { flex-basis: auto; }
+  .budget-deposit-row .budget-amount { grid-column: 2; }
+}
+

@@ -1,0 +1,71 @@
+/* ============================================================
+   Misc refinement
+   ============================================================ */
+
+.budget-badge {
+  letter-spacing: 0.02em;
+}
+
+.budget-range-select,
+.budget-settings-search,
+.budget-target-input {
+  border-radius: 20px;
+  padding-left: 0.85em;
+  padding-right: 0.85em;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.budget-range-select:hover,
+.budget-target-input:hover {
+  border-color: var(--text-muted);
+}
+
+.budget-collapsible-summary {
+  border-radius: 8px;
+  padding: 0.35em 0.5em;
+  margin: 0 -0.5em;
+  transition: background 0.15s ease;
+}
+
+.budget-collapsible-summary:hover {
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.budget-period-bar {
+  opacity: 0.9;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .budget-recent-row,
+  .budget-sub-row,
+  .budget-debt-row,
+  .budget-legend-row,
+  .budget-goal-row,
+  .budget-tx-row,
+  .budget-fixed-row,
+  .budget-apply-row,
+  .budget-rule-row,
+  .budget-cat-row,
+  .budget-card,
+  .budget-btn,
+  .budget-action-btn,
+  .budget-tab,
+  .budget-pie-chart svg path {
+    transition: none;
+  }
+  .budget-recent-row:hover,
+  .budget-sub-row:hover,
+  .budget-debt-row:hover,
+  .budget-legend-row:hover,
+  .budget-goal-row:hover,
+  .budget-tx-row:hover,
+  .budget-fixed-row:hover,
+  .budget-apply-row:hover,
+  .budget-rule-row:hover,
+  .budget-cat-row:hover {
+    transform: none;
+  }
+  .budget-tab-body { animation: none; }
+}
+

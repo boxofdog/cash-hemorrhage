@@ -1,0 +1,33 @@
+/* ---- Action bar ---- */
+
+.budget-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 1.4em;
+  padding-bottom: 1.2em;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.budget-action-btn {
+  padding: 0.5em 1.15em;
+  border-radius: 20px;
+  font-size: 0.86em;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.budget-action-btn:active { transform: scale(0.97); }
+
+.budget-action-btn:not(.mod-cta) {
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.budget-action-btn:not(.mod-cta):hover {
+  background: var(--background-modifier-hover);
+}
+

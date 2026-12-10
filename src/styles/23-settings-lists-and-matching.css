@@ -1,0 +1,73 @@
+/* Settings sections that hold lists. Collapsed by default so the handful of
+   settings you actually tune stay above the fold, with a count in the summary
+   so you can tell what is inside without opening it. */
+.budget-settings-section {
+  margin: 0.9em 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m, 8px);
+  background: var(--background-secondary);
+}
+
+.budget-settings-section > .budget-collapsible-summary {
+  padding: 0.7em 0.9em;
+  font-size: var(--font-ui-medium, 1em);
+  font-weight: 600;
+}
+
+.budget-settings-section > .budget-collapsible-body {
+  padding: 0 0.9em 0.8em;
+}
+
+
+/* "N payments still need matching" — a review item, not an emergency, so it
+   reuses the existing soft-warning surface rather than introducing a colour.
+   Laid out so a long explanation never squeezes the button off a phone screen. */
+.budget-review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  justify-content: space-between;
+}
+
+.budget-review-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.budget-review-sub {
+  margin-top: 0.2em;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Comfortable on a phone, per the rest of the plugin's touch targets. */
+.budget-review-btn {
+  min-height: 40px;
+  padding-inline: 1em;
+  flex: 0 0 auto;
+}
+
+/* One-line "what kind of thing is this card" note under a card heading. */
+.budget-card-sub {
+  margin: -0.2em 0 0.7em;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+
+/* The match list reuses the apply-payment rows; it only needs its intro to
+   breathe and its rows to stay scannable when a merchant name is long. */
+.budget-match-modal > p {
+  line-height: 1.5;
+}
+
+.budget-match-modal .budget-apply-row {
+  gap: 0.5em;
+}
+
+.budget-match-modal .budget-apply-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
