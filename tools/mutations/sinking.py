@@ -30,7 +30,8 @@ MUTATIONS = [
  ("every bill is taken over", "!(f.id && replacedBills.has(f.id)) && fixedExpenseDueInRange", "!f.id && fixedExpenseDueInRange"),
  ("logged contributions are held too", "(isSinkingFund(g) ? [] : g.contributions || [])", "(g.contributions || [])"),
  ("a fund is a regular goal", "return (goals || []).filter((g) => g && !isCappedFund(g) && !isSinkingFund(g));", "return (goals || []).filter((g) => g && !isCappedFund(g));"),
- ("a fund can't follow an account", "  return assignableGoals(goals).filter((g) => g && g.id && g.account_id);", "  return regularGoals(goals).filter((g) => g && g.id && g.account_id);"),
+ # regularGoals, spelled out with what its module imports.
+ ("a fund can't follow an account", "  return assignableGoals(goals).filter((g) => g && g.id && g.account_id);", "  return (goals || []).filter((g) => g && !isCappedFund(g) && !isSinkingFund(g)).filter((g) => g && g.id && g.account_id);"),
  ("its payment isn't a bill paid", "    (g.linked_payments || []).forEach((p) => settle(p && p.tx_id, \"fixed_expense\", g.id, g.name))", "    (g.linked_payments || []).forEach((p) => settle(p && p.tx_id, \"savings\", g.id, g.name))"),
  ("its category isn't read as a bill", "    if (g.payment_category) fixedClassCategories.set(norm(g.payment_category), g.name);", ""),
  ("recalculate leaves them out", "      sinkingRows: sinkingHolds(goalsForEarmark, {", "      sinkingRows: [].concat(sinkingHolds([], {"),

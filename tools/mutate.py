@@ -18,9 +18,11 @@ A mutation the tests don't notice ("SURVIVED") is a gap in the tests, unless
 it's equivalent (changes nothing observable); name those with a leading "_" so
 they read as expected. One whose old_text isn't in src/ exactly once is
 reported NOT FOUND and fails the run: a mutation that no longer applies tests
-nothing.
+nothing. So does one whose new_text uses a name its module doesn't import
+("INVALID"): the tests then die of a ReferenceError instead of noticing the
+change, which proves nothing either.
 """
-import glob, os, runpy, subprocess, sys
+import glob, os, re, runpy, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -70,14 +72,21 @@ def main():
             if dist:
                 build()
             caught = []
+            unbound = set()
             for t in tests:
                 r = subprocess.run(["node", os.path.join(ROOT, "tests", t)], cwd=os.path.join(ROOT, "tests"),
                                    capture_output=True, text=True, timeout=600, env=env)
+                unbound.update(n for n in re.findall(r"ReferenceError: (\S+) is not defined", r.stdout + r.stderr)
+                               if n not in original[path] or n in new)
                 if r.returncode != 0:
                     last = (r.stdout.strip().splitlines() or [""])[-1]
                     caught.append(f"{t}: {last[:70]}")
             write(path, original[path])
-            results.append((name, "killed  " + " | ".join(caught) if caught else "SURVIVED"))
+            if unbound:
+                results.append((name, f"INVALID — the new text uses {', '.join(sorted(unbound))}, which "
+                                      f"{os.path.relpath(path, ROOT)} doesn't import"))
+            else:
+                results.append((name, "killed  " + " | ".join(caught) if caught else "SURVIVED"))
     finally:
         for p, text in original.items():
             if read(p) != text:
@@ -90,7 +99,7 @@ def main():
         assert read(MAIN) == original_main, "main.js was not rebuilt to its original!"
     for name, r in results:
         print(f"{name:42s} {r}")
-    bad = [n for n, r in results if (r == "SURVIVED" and not n.startswith("_")) or r.startswith("NOT FOUND")]
+    bad = [n for n, r in results if (r == "SURVIVED" and not n.startswith("_")) or r.startswith(("NOT FOUND", "INVALID"))]
     print(f"\n{len(results) - len(bad)}/{len(results)} ok; src/ restored{' and main.js rebuilt' if dist else ''}"
           f" (tests ran against {'the built main.js' if dist else 'src/'}).")
     sys.exit(1 if bad else 0)

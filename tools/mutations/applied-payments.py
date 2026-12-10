@@ -59,5 +59,5 @@ MUTATIONS = [
  ("putting a roll back leaves the count", "  if (typeof entry.rolled.remaining === \"number\") record.remaining_installments = entry.rolled.remaining;\n  return entry.rolled.from;", "  return entry.rolled.from;"),
  ("a move re-dates an undated payment to today", "  if (entry.applied_on) to.applied_payments[to.applied_payments.length - 1].applied_on = entry.applied_on;\n", ""),
  ("a month back from the 31st overflows (advance)", "    return addLoanMonths(dateStr, -1);\n  };\n  const stepForward", "    const d = new Date(`${dateStr}T00:00:00`);\n    d.setMonth(d.getMonth() - 1);\n    return toLocalISO(d);\n  };\n  const stepForward"),
- ("a month back from the 31st overflows (Overview)", "    return addLoanMonths(dueDateStr, -1);\n  };", "    const d = new Date(`${dueDateStr}T00:00:00`);\n    d.setMonth(d.getMonth() - 1);\n    return toLocalISO(d);\n  };"),
+ ("a month back from the 31st overflows (Overview)", "    return addLoanMonths(dueDateStr, -1);\n  };", "    const d = new Date(`${dueDateStr}T00:00:00`);\n    d.setMonth(d.getMonth() - 1);\n    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;\n  };"),
 ]

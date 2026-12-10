@@ -28,7 +28,9 @@ MUTATIONS = [
  ("accrual start ignores deferral", "return d && d <= anchorDate ? on.get(i) : null;", "return d && d <= anchorDate ? d : null;"),
  ("history ignored", "  const out = (debt && Array.isArray(debt.due_history) ? debt.due_history : [])", "  const out = ([])"),
  ("history saved wrong", "loan.due_history = (loan.due_history || []).concat([{ first: oldFirst, until: prevDue }]);", ""),
- ("coverage a month early", "loan.coverage_from = addDays(data.due, -LOAN_EARLY_DAYS);", "loan.coverage_from = addDays(addLoanMonths(data.due, -1), -LOAN_EARLY_DAYS);"),
+ # The module that saves a loan doesn't import addLoanMonths, so the month back
+ # is written out the way addLoanMonths(data.due, -1) computes it.
+ ("coverage a month early", "loan.coverage_from = addDays(data.due, -LOAN_EARLY_DAYS);", "loan.coverage_from = addDays(((s) => { const [y, m, d] = s.split(\"-\").map(Number); const t = y * 12 + (m - 1) - 1; const last = new Date(Math.floor(t / 12), (t % 12) + 1, 0).getDate(); return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, \"0\")}-${String(Math.min(d, last)).padStart(2, \"0\")}`; })(data.due), -LOAN_EARLY_DAYS);"),
  ("payoff full first", "let amount = part ? round2(part.remaining + Math.max(0, Number(extra) || 0)) : pay;", "let amount = pay;"),
  ("bad date accepted", "  return d && LOAN_DAY_RE.test(d) ? d : null;", "  return d || null;"),
  ("too few installments", "if (k >= enough && due > addLoanMonths(horizon, 1)) break;", "if (due > addLoanMonths(horizon, 1)) break;"),
