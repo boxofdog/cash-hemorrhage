@@ -1,11 +1,19 @@
-// Loads main.js with a stubbed Obsidian API and exposes the internal functions
-// so the budget math can be exercised against real data.
+// Loads the plugin with a stubbed Obsidian API and exposes its functions so the
+// budget math can be exercised against real data.
+//
+// Two ways to load it, the same names either way:
+//   - From source (the default): every module under src/ is loaded as the ES
+//     module it is, and the names below are taken from their exports.
+//   - From a built file: main.js after `npm run build` (BT_DIST=1), or any
+//     older single-file copy in baselines/ (through harness-for.js). The file is
+//     compiled as one script and each name is read from its scope.
 const fs = require("fs");
 const Module = require("module");
 const path = require("path");
 
 const P = require("./paths.js");
-const src = fs.readFileSync(process.env.BT_HARNESS_MAIN || P.MAIN, "utf8");
+const TARGET = process.env.BT_HARNESS_MAIN || P.MAIN;
+const FROM_SOURCE = TARGET === P.MAIN && P.fromSource();
 
 const EXPORTS = [
   "round2", "daysBetween", "addDays", "toLocalISO", "todayLocal",
@@ -89,11 +97,6 @@ const OPTIONAL_EXPORTS = [
   "LOAN_TYPES", "isLoan", "loanType", "loanMethod", "loanTakesExtra", "loanEscrow", "loanPrincipalAndInterest", "loanInterest", "addLoanMonths", "loanState", "loanPayoff", "loanExtraSavings", "loanEquity", "loanMatchFrom", "runAllocation", "candidatePayments", "advanceDueDateIfCovered", "totalDebt", "simplefinLoanUpdates", "closedLoanSummary", "assetSaleCategory", "LoanModal", "CloseLoanModal", "remainingInstallments", "debtBalance", "loanSchedule", "loanPeriodDues", "loanAccrualStart", "loanDueDatesBetween", "loanExtraSuggested", "LOAN_EARLY_DAYS", "applyTransactionRelinks", "ApplyPaymentModal", "ensureDebtAnchors", "mergeSettledHolds"
 ];
 
-const patched =
-  src.replace(/^module\.exports\s*=/m, "const __PluginClass =") +
-  `\nconst __out = { __PluginClass, ${EXPORTS.join(", ")} };` +
-  `\n${JSON.stringify(OPTIONAL_EXPORTS)}.forEach((n) => { try { __out[n] = eval(n); } catch (e) {} });` +
-  `\nmodule.exports = __out;\n`;
 
 // Browser globals the plugin legitimately uses. renderView() restores the scroll
 // offset through requestAnimationFrame, so a harness without it can't drive the
@@ -256,15 +259,59 @@ const obsidianStub = {
   TFile: Stub, normalizePath: (p) => p
 };
 
-const m = new Module("budget-main", null);
-m.filename = process.env.BT_HARNESS_MAIN || P.MAIN;
-m.paths = Module._nodeModulePaths(path.dirname(m.filename));
-const origResolve = Module._load;
-Module._load = function (request, parent, isMain) {
-  if (request === "obsidian") return obsidianStub;
-  return origResolve.apply(this, arguments);
-};
-m._compile(patched, m.filename);
-Module._load = origResolve;
+// A built file: compiled as one script, each name read from its scope.
+function loadFile(file) {
+  const src = fs.readFileSync(file, "utf8");
+  const patched =
+    src.replace(/^module\.exports\s*=/m, "const __PluginClass =") +
+    `\nconst __out = { __PluginClass, ${EXPORTS.join(", ")} };` +
+    `\n${JSON.stringify(OPTIONAL_EXPORTS)}.forEach((n) => { try { __out[n] = eval(n); } catch (e) {} });` +
+    `\nmodule.exports = __out;\n`;
+  const m = new Module("budget-main", null);
+  m.filename = file;
+  m.paths = Module._nodeModulePaths(path.dirname(m.filename));
+  const origResolve = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (request === "obsidian") return obsidianStub;
+    return origResolve.apply(this, arguments);
+  };
+  m._compile(patched, m.filename);
+  Module._load = origResolve;
+  return m.exports;
+}
 
-module.exports = Object.assign(m.exports, { el, allText, allRows, SettingStub });
+// The source modules, loaded by Node as ES modules. "obsidian" resolves to the
+// stub above. Every module is loaded, so a test can reach any exported name.
+function loadSource() {
+  const OBSIDIAN = "bt-harness:obsidian";
+  global.__btObsidianStub = obsidianStub;
+  Module.registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === "obsidian") return { url: OBSIDIAN, shortCircuit: true };
+      return next(specifier, context);
+    },
+    load(url, context, next) {
+      if (url !== OBSIDIAN) return next(url, context);
+      const names = Object.keys(obsidianStub);
+      return {
+        format: "module",
+        shortCircuit: true,
+        source: `const o = globalThis.__btObsidianStub;\n${names.map((n) => `export const ${n} = o.${n};`).join("\n")}\n`
+      };
+    }
+  });
+  const all = {};
+  P.sourceModules().forEach((file) => {
+    const ns = require(file);
+    Object.keys(ns).forEach((n) => { all[n] = ns[n]; });
+  });
+  const out = { __PluginClass: all.BudgetTrackerPlugin };
+  EXPORTS.forEach((n) => {
+    if (!(n in all)) throw new Error(`harness: ${n} isn't exported by any module in src/`);
+    out[n] = all[n];
+  });
+  OPTIONAL_EXPORTS.forEach((n) => { if (n in all) out[n] = all[n]; });
+  return out;
+}
+
+module.exports = Object.assign(FROM_SOURCE ? loadSource() : loadFile(TARGET), { el, allText, allRows, SettingStub });

@@ -3,7 +3,7 @@
 const P = require("../../tests/paths.js");
 const fs = require("fs");
 const path = require("path");
-const SRC = fs.readFileSync(P.MAIN, "utf8");
+const SRC = P.sourceText();
 const CSS = fs.readFileSync(P.STYLES, "utf8");
 const OUT = P.OUT + "/shots-v1261";
 fs.mkdirSync(OUT, { recursive: true });

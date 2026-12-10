@@ -19,7 +19,7 @@ function check(name, got, want) {
   if (ok) { pass++; console.log(`  PASS  ${name}`); }
   else { fail++; console.log(`  FAIL  ${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }
 }
-const SRC = fs.readFileSync(P.MAIN, "utf8");
+const SRC = P.sourceText();
 const text = (n) => [n._text || ""].concat((n.children || []).map(text)).join(" ");
 function find(n, pred, out = []) {
   if (pred(n)) out.push(n);

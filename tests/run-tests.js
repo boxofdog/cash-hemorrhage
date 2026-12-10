@@ -1,7 +1,9 @@
 // Runs every tests/test-*.js (or the ones named) and totals them.
 //
-//   node tests/run-tests.js              all of them
+//   node tests/run-tests.js              all of them, against the modules in src/
 //   node tests/run-tests.js loans label  just test-loans.js and test-label-modal.js
+//   node tests/run-tests.js --dist       all of them against the built main.js
+//                                        (run `npm run build` first)
 //
 // Each test file prints PASS/FAIL lines and ends with "N passed, M failed".
 // Browser checks (Playwright + Chromium) run when a browser can be launched;
@@ -44,7 +46,9 @@ function run(file, env) {
 }
 
 (async () => {
-  const want = process.argv.slice(2);
+  const dist = process.argv.includes("--dist");
+  const want = process.argv.slice(2).filter((a) => a !== "--dist");
+  if (dist) process.env.BT_DIST = "1";
   let files = fs.readdirSync(DIR).filter((f) => /^test-.*\.js$/.test(f)).sort();
   if (want.length) files = files.filter((f) => want.some((w) => f === w || f.includes(w)));
   if (!files.length) {
@@ -78,6 +82,7 @@ function run(file, env) {
   const passed = results.reduce((s, r) => s + r.passed, 0);
   const failed = results.reduce((s, r) => s + r.failed, 0);
   console.log(`\n${passed} passed, ${failed} failed across ${results.length} files` +
+    (dist ? " against the built main.js" : " against src/") +
     (bad.length ? ` — ${bad.length} file(s) failing` : "") +
     (hasBrowser ? "" : ` — no browser here, so browser checks were skipped${skipped.length ? ` (and ${skipped.join(", ")})` : ""}`));
   process.exit(bad.length ? 1 : 0);

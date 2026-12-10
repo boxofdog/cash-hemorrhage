@@ -194,7 +194,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     };
 
     // Replicates openSweepModal's guard exactly as written in main.js.
-    const src = require("fs").readFileSync(P.MAIN, "utf8");
+    const src = P.sourceText();
     const guard = src.slice(src.indexOf("async openSweepModal(state) {"));
     check("guard resolves rather than returning bare", /resolved_reason: "no open goals available"/.test(guard.slice(0, 900)), true);
     check("guard marks it dismissed", /status: "dismissed"/.test(guard.slice(0, 900)), true);

@@ -27,7 +27,7 @@ function makeApp(seed = {}) {
     } }
   };
 }
-const SRC = require("fs").readFileSync(P.MAIN, "utf8");
+const SRC = P.sourceText();
 // Anchored to a DEFINITION at class-member indent. Matching anywhere would find
 // the call site first and return the caller's body instead, which quietly makes
 // every assertion about the method meaningless.

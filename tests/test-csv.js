@@ -296,7 +296,7 @@ console.log("\n  and defaults to off for every account that predates it");
 // ===========================================================================
 console.log("\nThe flag reaches the parser from the account");
 {
-  const SRC = require("fs").readFileSync(P.MAIN, "utf8");
+  const SRC = P.sourceText();
   check("the modal offers the toggle",
     SRC.includes('.setName("Exports purchases as positive numbers")'), true);
   check("with the description as specified",

@@ -304,7 +304,7 @@ console.log("\n  the subscriptions tab no longer carries a category Delete butto
   // Scope has to end at the next member at the same indent, async or not —
   // stopping only at "\n  async " runs past the end of the class and picks up
   // BudgetSettingTab.display(), which is a different method entirely.
-  const lines = require("fs").readFileSync(P.MAIN, "utf8").split("\n");
+  const lines = P.sourceText().split("\n");
   const src = lines.join("\n");
   const start = lines.findIndex((l) => /async renderSubscriptions\(/.test(l));
   let end = lines.length;
@@ -370,7 +370,7 @@ console.log("\n  a render that throws releases the lock");
 // ===========================================================================
 console.log("\nIssue 6: month lookups use the local calendar");
 {
-  const src = require("fs").readFileSync(P.MAIN, "utf8");
+  const src = P.sourceText();
   check("no UTC month slicing left", /new Date\(\)\.toISOString\(\)\.slice\(0, ?7\)/.test(src), false);
   // Assert the property, not a count: every month key still derived in the code
   // comes from the local calendar date. Counting occurrences just breaks when
@@ -393,7 +393,7 @@ console.log("\nIssue 6: month lookups use the local calendar");
 // ===========================================================================
 console.log("\nIssue 7: a holding with no market value says so");
 {
-  const src = require("fs").readFileSync(P.MAIN, "utf8");
+  const src = P.sourceText();
   check("the value is guarded", src.includes("Number.isFinite(h.market_value)"), true);
   check("with a plain-language fallback", src.includes('"value unavailable"'), true);
   check("and nothing formats an unchecked market value", /\$\$\{round2\(h\.market_value\)\.toFixed\(2\)\}`, cls/.test(src), true);
@@ -407,7 +407,7 @@ console.log("\nIssue 7: a holding with no market value says so");
 // ===========================================================================
 console.log("\nIssue 8: the shortfall sentence names everything it counts");
 {
-  const src = require("fs").readFileSync(P.MAIN, "utf8");
+  const src = P.sourceText();
   const committed = src.match(/const committed =\s*\n?\s*(.+);/);
   const parts = ["periodFixedTotal", "requiredMinimums", "periodSubsTotal", "earmarked", "variableNecessitiesTotal"];
   check("committed still adds up five things", parts.every((p) => committed[1].includes(p)), true);
@@ -487,7 +487,7 @@ console.log("\n  a savings contribution's link is what makes it savings money");
 // ===========================================================================
 console.log("\n1.8.5 — Apply Payment builds a complete index wherever it opens");
 {
-  const src = require("fs").readFileSync(P.MAIN, "utf8");
+  const src = P.sourceText();
   const lines = src.split("\n");
   const start = lines.findIndex((l) => /async openApplyPaymentFor\(/.test(l));
   let end = lines.length;

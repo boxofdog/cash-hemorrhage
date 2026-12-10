@@ -519,7 +519,7 @@ console.log("\n12. The rendered tab");
 // ===========================================================================
 console.log("\n13. Scope — nothing reserved, nothing recategorised");
 {
-  const SRC = fs.readFileSync(P.MAIN, "utf8");
+  const SRC = P.sourceText();
   const start = SRC.indexOf("function subscriptionPhaseOut(");
   const body = SRC.slice(start, SRC.indexOf("\nfunction buildSubscriptionAudit(", start));
   check("phase-out never touches the ownership index", /buildOwnershipIndex|completeOwnership/.test(body), false);

@@ -156,7 +156,7 @@ console.log("\n5. Settings");
   check("…saying so", new RegExp(`All ${N} data files and the Budget, data, imports and exports folders are in place\\.`).test(text(root)), true);
 
   // It leads the page: nothing else in settings has anywhere to save until it's done.
-  const src = require("fs").readFileSync(P.MAIN, "utf8");
+  const src = P.sourceText();
   const body = src.slice(src.indexOf("async renderSettings() {"), src.indexOf("async renderSettings() {") + 400);
   check("first in the settings tab", /containerEl\.empty\(\);\s*await this\.renderSetupSettings\(containerEl\);\s*await this\.renderBufferSettings/.test(body), true);
   check("and a command for it", /id: "set-up-files", name: "Set up data files and folders", callback: \(\) => this\.setupFiles\(\)/.test(src), true);

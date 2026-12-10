@@ -304,7 +304,7 @@ console.log("\nThe grid still holds the cards it should");
 // ===========================================================================
 console.log("\nThe chart palette (1.22.2: the UI's own colours, eighteen of them)");
 {
-  const SRC = fs.readFileSync(P.MAIN, "utf8");
+  const SRC = P.sourceText();
   check("eighteen colours, led by the UI's lavender and the Oopsie cyan", [H.PIE_COLORS.length, H.PIE_COLORS[0], H.PIE_COLORS[1]], [18, "#A28AF6", "#4ECCCC"]);
   check("the dashboard's green and red in the middle", [H.PIE_COLORS.indexOf("#42CC6C") + 1, H.PIE_COLORS.indexOf("#F64848") + 1], [6, 8]);
   check("all different", new Set(H.PIE_COLORS).size, 18);
@@ -428,7 +428,7 @@ console.log("\n  the copy names the switch, not a settings toggle");
 
 console.log("\n  Settings describes the strategy rather than duplicating the control");
 {
-  const SRC = fs.readFileSync(P.MAIN, "utf8");
+  const SRC = P.sourceText();
   const start = SRC.indexOf("async renderSavingsSettings(");
   const body = SRC.slice(start, SRC.indexOf("\n  async ", start + 10));
   check("the section is called Strategy", /createEl\("h3", \{ text: "Strategy" \}\)/.test(body), true);
