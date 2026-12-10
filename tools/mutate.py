@@ -18,9 +18,10 @@ A mutation the tests don't notice ("SURVIVED") is a gap in the tests, unless
 it's equivalent (changes nothing observable); name those with a leading "_" so
 they read as expected. One whose old_text isn't in src/ exactly once is
 reported NOT FOUND and fails the run: a mutation that no longer applies tests
-nothing. So does one whose new_text uses a name its module doesn't import
-("INVALID"): the tests then die of a ReferenceError instead of noticing the
-change, which proves nothing either.
+nothing. So does one that leaves its module unable to parse (or, with --dist,
+to build), or whose new_text uses a name its module doesn't import
+("INVALID"): the tests then die loading the code, or of a ReferenceError,
+instead of noticing the change, which proves nothing either.
 """
 import glob, os, re, runpy, subprocess, sys
 
@@ -36,8 +37,13 @@ def write(p, text):
     with open(p, "w", encoding="utf8") as f:
         f.write(text)
 
-def build():
-    subprocess.run(["node", os.path.join(ROOT, "build.mjs")], cwd=ROOT, check=True, capture_output=True)
+def build(check=True):
+    return subprocess.run(["node", os.path.join(ROOT, "build.mjs")], cwd=ROOT, check=check, capture_output=True, text=True)
+
+def first_error(r):
+    lines = [l.strip() for l in (r.stderr + r.stdout).splitlines() if l.strip()]
+    hit = [l for l in lines if "Error" in l or "ERROR" in l]
+    return (hit or lines or ["(no output)"])[0][:100]
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--dist"]
@@ -69,8 +75,16 @@ def main():
             write(path, mutated)
             # The change really is in place, in the module the tests load.
             assert read(path) == mutated and mutated != original[path], f"mutation {name!r} did not apply"
-            if dist:
-                build()
+            # And it's still code: a module that doesn't parse kills every test
+            # without testing anything.
+            syntax = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+            built = build(check=False) if dist and syntax.returncode == 0 else None
+            if syntax.returncode != 0 or (built is not None and built.returncode != 0):
+                write(path, original[path])
+                why = first_error(syntax if syntax.returncode != 0 else built)
+                results.append((name, f"INVALID — the mutated {os.path.relpath(path, ROOT)} doesn't "
+                                      f"{'parse' if syntax.returncode != 0 else 'build'}: {why}"))
+                continue
             caught = []
             unbound = set()
             for t in tests:

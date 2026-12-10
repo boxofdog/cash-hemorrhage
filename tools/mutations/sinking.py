@@ -34,7 +34,10 @@ MUTATIONS = [
  ("a fund can't follow an account", "  return assignableGoals(goals).filter((g) => g && g.id && g.account_id);", "  return (goals || []).filter((g) => g && !isCappedFund(g) && !isSinkingFund(g)).filter((g) => g && g.id && g.account_id);"),
  ("its payment isn't a bill paid", "    (g.linked_payments || []).forEach((p) => settle(p && p.tx_id, \"fixed_expense\", g.id, g.name))", "    (g.linked_payments || []).forEach((p) => settle(p && p.tx_id, \"savings\", g.id, g.name))"),
  ("its category isn't read as a bill", "    if (g.payment_category) fixedClassCategories.set(norm(g.payment_category), g.name);", ""),
- ("recalculate leaves them out", "      sinkingRows: sinkingHolds(goalsForEarmark, {", "      sinkingRows: [].concat(sinkingHolds([], {"),
+ # Holds for no goals: recalculate passes no sinking rows. (This was
+ # "[].concat(sinkingHolds([], {", one bracket short, so the code didn't parse
+ # and the tests died loading it rather than noticing anything.)
+ ("recalculate leaves them out", "      sinkingRows: sinkingHolds(goalsForEarmark, {", "      sinkingRows: sinkingHolds([], {"),
  ("the inbox can't offer a fund", "const goalsById = new Map(assignableGoals(ctx.savingsGoals).map((g) => [g.id, g]));", "const goalsById = new Map(regularGoals(ctx.savingsGoals).map((g) => [g.id, g]));"),
  ("a new fund starts behind", "{ paid_through: sinkingDueBefore(data.due_day_of_month, addDays(today, 1)) }", "{}"),
  # The button is made, but on an element that isn't on the row. (This used
