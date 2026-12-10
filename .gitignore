@@ -1,3 +1,5 @@
 node_modules/
 .preview/
 *.orig.js
+# Working copies Claude Code makes for its agents.
+.claude/worktrees/
