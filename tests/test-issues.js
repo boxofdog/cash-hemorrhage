@@ -309,7 +309,9 @@ console.log("\n  the subscriptions tab no longer carries a category Delete butto
   const start = lines.findIndex((l) => /async renderSubscriptions\(/.test(l));
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i])) { end = i; break; }
+    // …or the end of the class: with the methods spread over modules, the last
+    // one in a file is followed by that file's closing brace, not a sibling.
+    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i]) || /^\}/.test(lines[i])) { end = i; break; }
   }
   const body = lines.slice(start, end).join("\n");
   // The bound guards against the extraction running off the end of the class
@@ -492,7 +494,9 @@ console.log("\n1.8.5 — Apply Payment builds a complete index wherever it opens
   const start = lines.findIndex((l) => /async openApplyPaymentFor\(/.test(l));
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i])) { end = i; break; }
+    // …or the end of the class: with the methods spread over modules, the last
+    // one in a file is followed by that file's closing brace, not a sibling.
+    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i]) || /^\}/.test(lines[i])) { end = i; break; }
   }
   const body = lines.slice(start, end).join("\n");
   check("the scope really is one method", end - start < 120, true);

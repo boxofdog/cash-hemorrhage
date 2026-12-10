@@ -37,7 +37,9 @@ function methodBody(name) {
   if (start < 0) throw new Error(`no definition found for ${name}`);
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i])) { end = i; break; }
+    // …or the end of the class: with the methods spread over modules, the last
+    // one in a file is followed by that file's closing brace, not a sibling.
+    if (/^  (async )?[A-Za-z_][A-Za-z0-9_]*\(/.test(lines[i]) || /^\}/.test(lines[i])) { end = i; break; }
   }
   return lines.slice(start, end).join("\n");
 }
