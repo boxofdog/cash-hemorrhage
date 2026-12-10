@@ -1,9 +1,15 @@
 name: Release
 
 # Publish a release on GitHub with a tag that matches the version in
-# manifest.json (no "v", e.g. 1.27.4). A minute or two later this attaches
+# manifest.json (no "v", e.g. 1.27.4). A few minutes later this attaches
 # main.js, manifest.json and styles.css from the tagged commit, with a build
 # attestation for each, which is what Obsidian installs from.
+#
+# main.js and styles.css are built from src/ and committed. Before attaching
+# anything, this rebuilds them, refuses to go on if the committed copies differ
+# from the build, and runs the checks against both the source and the build.
+# If anything fails, no files are attached. It runs only for a version tag
+# someone pushed, and never changes the version in manifest.json.
 on:
   push:
     tags:
@@ -27,6 +33,19 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match manifest version $v" >&2
             exit 1
           fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the build and test tools
+        run: npm ci
+
+      - name: Check the committed main.js and styles.css are what src/ builds
+        run: npm run check:build
+
+      - name: Run the checks
+        run: npm run check
 
       - name: Attest the release files
         uses: actions/attest-build-provenance@v2

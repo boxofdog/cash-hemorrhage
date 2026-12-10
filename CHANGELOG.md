@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.32.1 (unreleased)
+
+### Changed
+
+- **Nothing you'll notice.** The plugin's code was reorganised behind the
+  scenes so it's easier to keep correct. Every figure, screen and data file
+  works exactly as before, and you still install the same three files.
+
 ## 1.32.0
 
 ### Added

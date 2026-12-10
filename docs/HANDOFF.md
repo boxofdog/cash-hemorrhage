@@ -18,6 +18,28 @@ same test tooling that's now in `tests/` and `tools/`.
   and `tools/mutations/loans.py` has 38 mutations, all killed except one
   equivalent mutation.
 
+## The modular refactor (after 1.32.0)
+
+The single 22,804-line `main.js` became ES modules under `src/`, bundled by
+esbuild back into the same three files. `docs/REFACTOR.md` has the baseline,
+the plan and how each step was verified.
+
+- **Nothing a user sees changed**: no calculation, data format or screen.
+  `tools/migration/verify-equivalence.js` showed every declaration and method
+  of the old file is in `src/` exactly once, character for character.
+- **Verified** with the whole suite run against the modules and against the
+  bundle, all mutation suites run against `src/`, the snapshots, and
+  `tests/test-build.js`, which compares results with the last single-file
+  version (`tests/baselines/main.modular-before.js`).
+- **The build.** `main.js` and `styles.css` are generated but committed, as
+  Obsidian installs them straight from the release. The release workflow
+  rebuilds them and refuses to attach files that don't match `src/`.
+- **Big classes keep their methods in parts.** The dashboard view, the
+  settings tab and the plugin are each spread over several modules, joined by
+  `addMethods()` (`core/mixins.js`). It's plain composition, chosen over
+  inheritance chains so each tab or command group sits in its own file with
+  no change to how `this` works.
+
 ## Setup notes
 
 The plugin imports transactions from SimpleFIN Bridge or CSV. When a bank shows
@@ -108,6 +130,8 @@ Nobody has asked for any of these; raise them only if relevant.
    against the code, then fix what they find and add each repro as a test.
 4. Take preview screenshots of any UI (dark, and 390px wide), look at them,
    and trim.
-5. Run the full suite, the TDZ scan, the snapshots and the mutations.
+5. Build, then run the full check (the build check, the TDZ scan, the
+   snapshots and the suite against both `src/` and the build) and the
+   mutations.
 6. Write a changelog entry and bump the version. Then give the user a short
    summary: what changed, how to use it, and which files to copy.

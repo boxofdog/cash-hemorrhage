@@ -135,16 +135,18 @@ Please read this: the plugin handles financial data.
 
 ## Development
 
-The plugin is three files (`main.js`, `styles.css`, `manifest.json`) with no
-build step. Dev tooling lives in `tests/` and `tools/`.
+The plugin ships as three files (`main.js`, `styles.css`, `manifest.json`).
+The code lives in `src/` as ES modules, and `npm run build` bundles it into
+`main.js` and `styles.css`. Dev tooling lives in `tests/` and `tools/`.
 
 ```bash
 npm install
-npm run check   # syntax, TDZ scan, render snapshots, all tests
+npm run build   # src/ → main.js and styles.css
+npm run check   # build check, syntax, TDZ scan, render snapshots, all tests (source and built)
 ```
 
-See `docs/ARCHITECTURE.md` and `CLAUDE.md` for how the code is laid out. All
-test data is synthetic.
+See `docs/ARCHITECTURE.md`, `docs/NAVIGATION.md` and `AGENTS.md` for how the
+code is laid out. All test data is synthetic.
 
 ## Contributing
 

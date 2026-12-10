@@ -24,25 +24,36 @@ confirmation.
 ## Sending a fix
 
 1. Fork the repo and make your change on a branch.
-2. Run `npm install`, then `npm run check`. It runs the syntax check, the scan
-   for initialization mistakes, the screen snapshots and every test. It has to
-   pass.
-3. Add tests for what you changed, in the matching `tests/test-*.js` file. Cover
-   the cases that must *not* happen too.
-4. If a screen changed on purpose, run `npm run snapshots:update` and include the
-   diff.
-5. Add a line to the top entry of `CHANGELOG.md`, written for people using the
-   plugin.
-6. Open a pull request and describe what changed and why.
+2. Run `npm install`. The code is in `src/`; `main.js` and `styles.css` are
+   built from it, so don't edit those two directly.
+3. Make your change in `src/`, then run `npm run build` (or keep
+   `npm run dev` running while you work).
+4. Add tests for what you changed, in the matching `tests/test-*.js` file.
+   Cover the cases that must *not* happen too.
+5. Run `npm run check`. It checks that the built files match `src/`, then
+   runs the syntax check, the scan for initialization mistakes, the screen
+   snapshots, and every test against both `src/` and the built `main.js`. It
+   has to pass.
+6. If a screen changed on purpose, run `npm run snapshots:update` and include
+   the diff.
+7. Add a line to the top entry of `CHANGELOG.md`, written for people using
+   the plugin.
+8. Open a pull request with the rebuilt `main.js` and `styles.css` included,
+   and describe what changed and why.
 
 Please leave `manifest.json`'s version alone. It's changed only when a release
 is published.
 
 ## How the code is laid out
 
-The plugin is three files (`main.js`, `styles.css`, `manifest.json`) with no
-build step. `docs/ARCHITECTURE.md` describes where things live, and
-`docs/HANDOFF.md` explains decisions that are deliberate and shouldn't be
-undone. Use only synthetic data in tests and fixtures.
+The plugin ships as three files (`main.js`, `styles.css`, `manifest.json`).
+The first two are generated from the ES modules and stylesheets in `src/` by
+`npm run build`.
+- `docs/ARCHITECTURE.md` describes where things live.
+- `docs/NAVIGATION.md` points to the code and tests for a given change.
+- `docs/HANDOFF.md` explains decisions that are deliberate and shouldn't be
+  undone.
+
+Use only synthetic data in tests and fixtures.
 
 By contributing you agree your changes are released under the [MIT license](LICENSE).
