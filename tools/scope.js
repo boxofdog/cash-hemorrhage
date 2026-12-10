@@ -1,9 +1,12 @@
-// Scope analysis for a single CommonJS script: which top-level names each
-// top-level statement reads, and which of those reads run at load time.
+// Scope analysis: which names a piece of code reads that it doesn't declare
+// itself, and which of those reads run at load time. Used by the migration
+// tools, by tests/test-build.js (the bundle may read no global the old single
+// file didn't) and by tools/mutate.py (a mutation may not introduce a name its
+// module doesn't have).
 const acorn = require("acorn");
 
-function parse(src) {
-  return acorn.parse(src, { ecmaVersion: "latest", sourceType: "script", locations: true, allowHashBang: true });
+function parse(src, { module = false } = {}) {
+  return acorn.parse(src, { ecmaVersion: "latest", sourceType: module ? "module" : "script", locations: true, allowHashBang: true });
 }
 
 // Names a pattern binds.
@@ -140,4 +143,17 @@ function freeRefs(node, isTop) {
   return refs;
 }
 
-module.exports = { parse, topNames, freeRefs, patternNames };
+// The names a whole script or module reads without declaring or importing
+// them: its globals, plus any name it forgot to import.
+function unboundNames(src, { module = false } = {}) {
+  const ast = parse(src, { module });
+  const bound = new Set();
+  ast.body.forEach((s) => {
+    topNames(s).forEach((n) => bound.add(n));
+    if (s.type === "ImportDeclaration") s.specifiers.forEach((sp) => bound.add(sp.local.name));
+    // module.exports = class Name {…}: Name is bound inside, not here.
+  });
+  return new Set(freeRefs(ast).map((r) => r.name).filter((n) => !bound.has(n)));
+}
+
+module.exports = { parse, topNames, freeRefs, patternNames, unboundNames };

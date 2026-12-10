@@ -19,11 +19,14 @@ it's equivalent (changes nothing observable); name those with a leading "_" so
 they read as expected. One whose old_text isn't in src/ exactly once is
 reported NOT FOUND and fails the run: a mutation that no longer applies tests
 nothing. So does one that leaves its module unable to parse (or, with --dist,
-to build), or whose new_text uses a name its module doesn't import
-("INVALID"): the tests then die loading the code, or of a ReferenceError,
-instead of noticing the change, which proves nothing either.
+to build), or whose new_text uses a name its module neither declares nor
+imports ("INVALID", checked statically by tools/unbound-names.js): the tests
+then die loading the code, or of a ReferenceError, instead of noticing the
+change, which proves nothing either.
+
+Stopped with Ctrl-C, SIGTERM or SIGHUP, it still restores every module.
 """
-import glob, os, re, runpy, subprocess, sys
+import glob, json, os, re, runpy, signal, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -40,6 +43,16 @@ def write(p, text):
 def build(check=True):
     return subprocess.run(["node", os.path.join(ROOT, "build.mjs")], cwd=ROOT, check=check, capture_output=True, text=True)
 
+def unbound(path):
+    """The names the module at path reads without declaring or importing them."""
+    r = subprocess.run(["node", os.path.join(ROOT, "tools", "unbound-names.js"), path], capture_output=True, text=True)
+    return set(json.loads(r.stdout)) if r.returncode == 0 else None
+
+def stop(signum, frame):
+    # Turn SIGTERM/SIGHUP into an exit that runs the finally below, so src/
+    # is restored however the run is stopped.
+    raise SystemExit(128 + signum)
+
 def first_error(r):
     lines = [l.strip() for l in (r.stderr + r.stdout).splitlines() if l.strip()]
     hit = [l for l in lines if "Error" in l or "ERROR" in l]
@@ -51,6 +64,8 @@ def main():
     if len(args) != 1:
         print(__doc__)
         sys.exit(2)
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, stop)
     spec = runpy.run_path(args[0])
     tests, mutations = spec["TESTS"], spec["MUTATIONS"]
     files = sorted(glob.glob(os.path.join(SRC, "**", "*.js"), recursive=True))
@@ -62,6 +77,7 @@ def main():
     if dist:
         env["BT_DIST"] = "1"
     results = []
+    loose = {}
     try:
         for name, old, new in mutations:
             where = [(p, original[p].count(old)) for p in files if old in original[p]]
@@ -71,6 +87,8 @@ def main():
                 results.append((name, f"NOT FOUND (x{total}{': ' + found if found else ''}) — update the mutation"))
                 continue
             path = where[0][0]
+            if path not in loose:
+                loose[path] = unbound(path)  # still the original here
             mutated = original[path].replace(old, new)
             write(path, mutated)
             # The change really is in place, in the module the tests load.
@@ -85,19 +103,28 @@ def main():
                 results.append((name, f"INVALID — the mutated {os.path.relpath(path, ROOT)} doesn't "
                                       f"{'parse' if syntax.returncode != 0 else 'build'}: {why}"))
                 continue
+            # And it reads no name the module doesn't have: such a line can only
+            # die of a ReferenceError, which may not even reach the test output
+            # (a catch that logs e.message), so this is checked, not grepped.
+            added = (unbound(path) or set()) - (loose[path] or set())
+            if added:
+                write(path, original[path])
+                results.append((name, f"INVALID — the new text uses {', '.join(sorted(added))}, which "
+                                      f"{os.path.relpath(path, ROOT)} doesn't import or declare"))
+                continue
             caught = []
-            unbound = set()
+            unbound_seen = set()
             for t in tests:
                 r = subprocess.run(["node", os.path.join(ROOT, "tests", t)], cwd=os.path.join(ROOT, "tests"),
                                    capture_output=True, text=True, timeout=600, env=env)
-                unbound.update(n for n in re.findall(r"ReferenceError: (\S+) is not defined", r.stdout + r.stderr)
-                               if n not in original[path] or n in new)
+                unbound_seen.update(n for n in re.findall(r"(\S+) is not defined", r.stdout + r.stderr)
+                                    if n not in original[path] or n in new)
                 if r.returncode != 0:
                     last = (r.stdout.strip().splitlines() or [""])[-1]
                     caught.append(f"{t}: {last[:70]}")
             write(path, original[path])
-            if unbound:
-                results.append((name, f"INVALID — the new text uses {', '.join(sorted(unbound))}, which "
+            if unbound_seen:
+                results.append((name, f"INVALID — the new text uses {', '.join(sorted(unbound_seen))}, which "
                                       f"{os.path.relpath(path, ROOT)} doesn't import"))
             else:
                 results.append((name, "killed  " + " | ".join(caught) if caught else "SURVIVED"))

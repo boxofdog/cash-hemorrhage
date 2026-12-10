@@ -20,7 +20,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { parse, topNames, freeRefs } = require("./scope.js");
+const { parse, topNames, freeRefs } = require("../scope.js");
 
 const [monolithPath, mapPath, outDir] = process.argv.slice(2);
 const reportOnly = process.argv.includes("--report");

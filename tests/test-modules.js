@@ -15,6 +15,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const acorn = require("acorn");
 const P = require("./paths.js");
+const { unboundNames } = require("../tools/scope.js");
 
 let pass = 0, fail = 0;
 function check(name, got, want) {
@@ -70,6 +71,15 @@ console.log("\n1. Every import resolves");
   check(`${mods.size} modules, every import found and exported`, bad, []);
   const cjs = [...mods].filter(([name, m]) => name !== "main.js" && /\b(module\.exports|require\()/.test(m.text.replace(/\/\/.*$/gm, "")));
   check("only the entry point uses CommonJS", cjs.map(([n]) => n), []);
+  // A name a module reads but neither declares nor imports is a bug waiting
+  // for its line to run (a ReferenceError in strict code). The only names
+  // allowed loose are the globals the old single file read too.
+  const globals = unboundNames(fs.readFileSync(P.BASELINES + "/main.modular-before.js", "utf8"));
+  const loose = [];
+  mods.forEach((m, name) => unboundNames(m.text, { module: true }).forEach((n) => {
+    if (!globals.has(n) && !(name === "main.js" && n === "module")) loose.push(`${name}: ${n}`);
+  }));
+  check("no module reads a name it neither declares nor imports", loose, []);
   const unheaded = [...mods].filter(([, m]) => !/^\/\/ \S/.test(m.text));
   check("every module opens with a line saying what it holds", unheaded.map(([n]) => n), []);
 }

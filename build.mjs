@@ -101,7 +101,11 @@ async function watch() {
   console.log("Watching src/ …");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Run directly (not imported by a test)? Compared after resolving symlinks,
+// as import.meta.url already is: otherwise running it through a symlinked path
+// would silently do nothing.
+const invoked = process.argv[1] && fs.existsSync(process.argv[1]) ? fs.realpathSync(process.argv[1]) : null;
+if (invoked && invoked === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const arg = process.argv[2];
   const run = arg === "--check" ? check : arg === "--watch" ? watch : write;
   run().catch((e) => { console.error(e.message || e); process.exit(1); });

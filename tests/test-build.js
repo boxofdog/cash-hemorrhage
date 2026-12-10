@@ -13,6 +13,7 @@ const path = require("path");
 const acorn = require("acorn");
 const Module = require("module");
 const P = require("./paths.js");
+const { unboundNames } = require("../tools/scope.js");
 
 let pass = 0, fail = 0;
 function check(name, got, want) {
@@ -27,13 +28,14 @@ const bundle = await buildJS();
 const ast = acorn.parse(bundle, { ecmaVersion: "latest", sourceType: "script" });
 
 // ===========================================================================
+const named = []; // every top-level function and class in src/
 console.log("\n1. Every top-level name in src/ survives the bundle unrenamed");
 {
   const declared = new Set();
   P.sourceModules().forEach((file) => {
     const mod = acorn.parse(fs.readFileSync(file, "utf8"), { ecmaVersion: "latest", sourceType: "module" });
     mod.body.forEach((s) => {
-      if (s.type === "FunctionDeclaration" || s.type === "ClassDeclaration") declared.add(s.id.name);
+      if (s.type === "FunctionDeclaration" || s.type === "ClassDeclaration") { declared.add(s.id.name); named.push(s.id.name); }
       if (s.type === "VariableDeclaration") s.declarations.forEach((d) => declared.add(d.id.name));
     });
   });
@@ -49,6 +51,13 @@ console.log("\n1. Every top-level name in src/ survives the bundle unrenamed");
   // imports Obsidian; anything else it added would be a rename.
   const extra = [...inBundle].filter((n) => !declared.has(n) && !/^import_obsidian\d*$/.test(n));
   check("and nothing appears under a new name", extra, []);
+
+  // That catches a missing import of something src/ declares. A missing import
+  // of an Obsidian name (or any typo) instead leaves a bare global behind, so:
+  // the bundle may read no global the old single file didn't.
+  const oldGlobals = unboundNames(fs.readFileSync(P.BASELINES + "/main.modular-before.js", "utf8"));
+  check("the bundle reads no global the old single file didn't", [...unboundNames(bundle)].filter((n) => !oldGlobals.has(n)), []);
+  check("(and that check sees a forgotten import)", [...unboundNames('import { Modal } from "obsidian";\nfunction f() { return new Notice(Modal); }', { module: true })], ["Notice"]);
 }
 
 // ===========================================================================
@@ -76,6 +85,19 @@ console.log("\n2. It loads the way Obsidian loads it");
   check("module.exports is the plugin class", [typeof Exported, Exported.name], ["function", "BudgetTrackerPlugin"]);
   check("extending Obsidian's Plugin", Object.getPrototypeOf(Exported) === Plugin, true);
   check("with its lifecycle", ["onload", "onunload", "recalculate", "activateView"].map((k) => typeof Exported.prototype[k]), ["function", "function", "function", "function"]);
+
+  // Every function and class keeps its name (fn.name), as in the old file.
+  // One exception, reviewed: a class that refers to itself in its own body
+  // becomes `var X = class _X …`, so its .name reads "_X". Nothing reads
+  // .name; it only shows in stack traces. esbuild's keepNames would fix it
+  // only by adding ~700 __name() calls to the bundle.
+  const RENAMED_BY_ESBUILD = { MarkPaidModal: "_MarkPaidModal" };
+  const all = new Module("bundle-names", null);
+  all.filename = path.join(P.ROOT, "main.js");
+  Module._load = function (request) { return request === "obsidian" ? stub : realLoad.apply(this, arguments); };
+  try { all._compile(`${bundle}\nmodule.exports = { ${named.join(", ")} };`, all.filename); } finally { Module._load = realLoad; }
+  const wrong = named.filter((n) => all.exports[n].name !== (RENAMED_BY_ESBUILD[n] || n));
+  check(`all ${named.length} functions and classes keep their .name (but the one listed)`, wrong, []);
 }
 
 // ===========================================================================
