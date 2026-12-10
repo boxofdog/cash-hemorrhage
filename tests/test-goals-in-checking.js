@@ -62,6 +62,24 @@ console.log("\n2. When checking holds less than that");
   check("it's the cash account the budget counts, the synced one first", short(goals, [{ id: "Old", type: "checking", current_balance: 5000 }, Object.assign({}, CHK, { simplefin_id: "S1" })]), 300);
   check("a savings account's balance isn't it", short(goals, [CHK, Object.assign({}, SAV, { current_balance: 9999 })]), 300);
 
+  // The money goes to goals from the top; only what it can't cover goes red.
+  const cover = (goals, balance) => [...H.checkingCover(goals, [Object.assign({}, CHK, { current_balance: balance })])];
+  const A = inChk({ id: "a", saved_amount: 400 });
+  const B = inChk({ id: "b", saved_amount: 1200 });
+  check("a $400 goal and a $1,200 goal with $500 on hand: the first is covered, the second is $1,100 short", cover([A, B], 500), [["a", 0], ["b", 1100]]);
+  check("in the other order, the $1,200 one takes it first and the $400 one gets nothing", cover([B, A], 500), [["b", 700], ["a", 400]]);
+  check("with enough for both, neither is short", cover([A, B], 1600), [["a", 0], ["b", 0]]);
+  check("a cent less than both, and it's the last one", cover([A, B], 1599.99), [["a", 0], ["b", 0.01]]);
+  check("nothing in checking leaves both uncovered", cover([A, B], 0), [["a", 400], ["b", 1200]]);
+  check("overdrawn is the same as nothing, not less", cover([A, B], -80), [["a", 400], ["b", 1200]]);
+  check("a goal with nothing set aside isn't listed", cover([inChk({ id: "z" }), A], 500), [["a", 0]]);
+  check("older-way money held back in checking is covered first, ahead of the goals kept there", cover([A, goal({ id: "old", contributions: [{ amount: 300, linked_tx_id: null }] })], 500), [["old", 0], ["a", 200]]);
+  check("a matched contribution holds nothing in checking", cover([goal({ id: "old", contributions: [{ amount: 300, linked_tx_id: "t" }] }), A], 500), [["a", 0]]);
+  check("a capped fund and a sinking fund aren't in it", cover([{ id: "c", kind: "capped", in_checking: true, saved_amount: 900 }, { id: "s", kind: "sinking", in_checking: true, saved_amount: 900 }, A], 500), [["a", 0]]);
+  check("with an unknown balance there's nothing to say", [...H.checkingCover([A, B], [{ id: "Main", type: "checking" }])], []);
+  check("it's the cash account the budget counts, the synced one first", [...H.checkingCover([A, B], [{ id: "Old", type: "checking", current_balance: 5000 }, Object.assign({}, CHK, { simplefin_id: "S1", current_balance: 500 })])], [["a", 0], ["b", 1100]]);
+  check("its shortfall is what the goals together are short", [H.checkingShortfall([A, B], [Object.assign({}, CHK, { current_balance: 500 })]), cover([A, B], 500).reduce((t, [, n]) => t + n, 0)], [1100, 1100]);
+
   const place = H.goalPlacementChoices([SAV, CHK], [goal()]);
   check("the places a goal can be kept: the savings accounts, and the checking account", [place.accountChoices.map((c) => c.id), place.checkingChoice], [["Sav"], { label: "Credit Union" }]);
   check("with no checking account, there's no such place", H.goalPlacementChoices([SAV], []).checkingChoice, null);
@@ -175,9 +193,9 @@ console.log("\n5. On the Savings goals card");
   const rows = byCls(root, "budget-goal-row");
   const rowOf = (name) => rows.find((r) => text(byCls(r, "budget-goal-name")[0]) === name);
   const short = (name) => byCls(rowOf(name), "budget-progress-track")[0].classes.has("budget-progress-short");
-  check("checking at $700 against $1,100 set aside: the two kept in it are dashed red, the others aren't", ["Trip", "Car", "Old way", "Follows"].map(short), [true, true, false, false]);
+  check("checking at $700 against $1,100 set aside: it covers the older-way $100, then Trip's $500; Car's $500 is only $100 covered, so only Car is dashed red", ["Trip", "Car", "Old way", "Follows"].map(short), [false, true, false, false]);
   check("one with nothing set aside has nothing to be short of", short("Empty"), false);
-  check("with a tooltip saying by how much", byCls(rowOf("Trip"), "budget-progress-track")[0].attrs.title, "Credit Union is $400.00 short of what's set aside in it");
+  check("with a tooltip saying how much of it isn't there; a covered one has none", [byCls(rowOf("Car"), "budget-progress-track")[0].attrs.title, byCls(rowOf("Trip"), "budget-progress-track")[0].attrs.title], ["$400.00 of this isn't in Credit Union", undefined]);
   check("a goal kept in checking says so under its bar, not that it follows an account", [text(byCls(rowOf("Trip"), "budget-goal-meta")[0]).includes("set aside in Credit Union"), text(byCls(rowOf("Trip"), "budget-goal-meta")[0]).includes("follows")], [true, false]);
   check("the one that follows an account still says so", text(byCls(rowOf("Follows"), "budget-goal-meta")[0]).includes("follows Savings"), true);
   const notes = byCls(root, "budget-apply-scope").map((n) => text(n));
@@ -185,10 +203,18 @@ console.log("\n5. On the Savings goals card");
   check("the older note is about the older way only, $100 not $1,100", notes.find((n) => n.includes("held back from free cash")).startsWith("$100.00 is held back"), true);
   check("and the short one is red", byCls(root, "budget-short-note").length, 1);
 
+  {
+    const two = el("div");
+    v.renderGoalsCard(two, { allTx: [], rules: [], accounts: [Object.assign({}, CHK, { current_balance: 500 })], savingsGoals: [inChk({ id: "a", name: "Small", saved_amount: 400 }), inChk({ id: "b", name: "Big", saved_amount: 1200 })], ownership: null });
+    const redOf = (n) => byCls(byCls(two, "budget-goal-row").find((r) => text(byCls(r, "budget-goal-name")[0]).startsWith(n)), "budget-progress-track")[0].classes.has("budget-progress-short");
+    check("a $400 goal and a $1,200 goal with $500 on hand: only the $1,200 one is red", [redOf("Small"), redOf("Big")], [false, true]);
+  }
+  const redIn = (r) => ["Trip", "Car", "Old way", "Follows"].map((n) => byCls(byCls(r, "budget-goal-row").find((x) => text(byCls(x, "budget-goal-name")[0]).startsWith(n)), "budget-progress-track")[0].classes.has("budget-progress-short"));
+  check("with next to nothing in checking, the older-way goal is the first to be short but isn't marked: only goals kept in checking are", redIn(draw(50)), [true, true, false, false]);
   root = draw(1100);
   check("with enough in checking, no line is dashed, and the note doesn't say short", [["Trip", "Car", "Old way", "Follows"].map((n) => byCls(byCls(root, "budget-goal-row").find((r) => text(byCls(r, "budget-goal-name")[0]) === n), "budget-progress-track")[0].classes.has("budget-progress-short")), byCls(root, "budget-short-note").length, byCls(root, "budget-apply-scope").map((n) => text(n)).find((n) => n.includes("set aside in"))], [[false, false, false, false], 0, "$1000.00 is set aside in Credit Union."]);
   root = draw(1099.99);
-  check("a cent short is short", byCls(root, "budget-progress-short").length, 2);
+  check("a cent short is short, for the goal that cent comes off", [byCls(root, "budget-progress-short").length, redIn(root)], [1, [false, true, false, false]]);
 
   root = draw(700);
   const contribRows = (name) => byCls(rowOf(name), "budget-contrib-row");
@@ -271,6 +297,11 @@ console.log("\n6. Pinned to the Overview, and in Settings");
   };
   check("a pinned goal kept in checking is dashed red when checking is short", byCls(await draw(500, pinned()), "budget-progress-short").length, 1);
   check("and isn't when checking covers it", byCls(await draw(900, pinned()), "budget-progress-short").length, 0);
+  {
+    const root = el("div");
+    await v.renderPinnedGoal(root, { allTx: [], rules: [], accounts: [Object.assign({}, CHK, { current_balance: 500 })], savingsGoals: [inChk({ id: "gp", name: "Pinned trip", saved_amount: 300, pinned: true }), inChk({ id: "go", name: "Other", saved_amount: 800 })] }, { deadline: null, past: false });
+    check("a pinned goal that checking covers isn't red even when another goal is short", byCls(root, "budget-progress-short").length, 0);
+  }
   check("nor is one that isn't kept there, even with money held back in the same account", byCls(await draw(500, goal({ id: "gp", saved_amount: 800, pinned: true, contributions: [{ amount: 800, linked_tx_id: null }] })), "budget-progress-short").length, 0);
   {
     const pst = { [F.savingsGoals]: JSON.stringify([pinned(500, { account_id: "Sav" })]) };

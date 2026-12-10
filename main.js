@@ -4273,6 +4273,30 @@ function checkingShortfall(goals, accounts) {
   return round2(Math.max(0, held - balance));
 }
 
+// Which goals the checking account covers. Its balance goes to them from the
+// top, in the order they're listed: first what older-style goals hold back
+// there (unmatched contributions), then each goal kept in checking, which takes
+// what it has set aside until the balance runs out. Returns, for each goal that
+// holds something in checking, how much of it isn't covered. Empty when the
+// balance isn't known.
+function checkingCover(goals, accounts) {
+  const cover = new Map();
+  const cash = cashAccount(accounts);
+  const balance = cash && cash.current_balance != null ? Number(cash.current_balance) : null;
+  if (!Number.isFinite(balance)) return cover;
+  let left = Math.max(0, balance);
+  const take = (g, held) => {
+    if (!(held > 0)) return;
+    const covered = Math.min(held, left);
+    left = round2(left - covered);
+    cover.set(g.id, round2(held - covered));
+  };
+  const listed = regularGoals(goals);
+  listed.filter((g) => !isCheckingGoal(g)).forEach((g) => take(g, earmarkedSavings([g])));
+  listed.filter(isCheckingGoal).forEach((g) => take(g, Math.max(0, Number(g.saved_amount) || 0)));
+  return cover;
+}
+
 // The places a goal can be kept: the savings accounts it can follow, and the
 // checking account the budget counts.
 function goalPlacementChoices(accounts, goals, goal = null) {
@@ -15973,8 +15997,8 @@ class BudgetDashboardView extends ItemView {
     } else {
     const periodDays = this.lastResult ? Math.max(daysBetween(this.lastResult.todayStr, this.lastResult.nextPaydayStr), 1) : 14;
     const payScheduleNow = resolvePaySchedule(this.plugin.settings, allTx);
-    // Set aside in checking, and the checking account holds less than that.
-    const shortBy = checkingShortfall(ctx.savingsGoals, ctx.accounts);
+    // What each goal kept in checking has that checking doesn't.
+    const cover = checkingCover(ctx.savingsGoals, ctx.accounts);
     const cashName = (cashAccount(ctx.accounts) && accountLabel(cashAccount(ctx.accounts))) || "Checking";
     goals.concat(sinking).forEach((g) => {
       // A sinking fund shows what's set aside for it, not a goal's saved amount.
@@ -15992,9 +16016,10 @@ class BudgetDashboardView extends ItemView {
       });
 
       // Dashed and red when what's set aside in checking isn't all there.
-      const unbacked = isCheckingGoal(g) && shortBy > 0 && p.saved > 0;
+      const uncovered = isCheckingGoal(g) ? cover.get(g.id) || 0 : 0;
+      const unbacked = uncovered > 0;
       const track = row.createDiv({ cls: `budget-progress-track${unbacked ? " budget-progress-short" : ""}` });
-      if (unbacked) track.setAttr("title", `${cashName} is $${shortBy.toFixed(2)} short of what's set aside in it`);
+      if (unbacked) track.setAttr("title", `$${uncovered.toFixed(2)} of this isn't in ${cashName}`);
       const fill = track.createDiv({ cls: `budget-progress-fill${p.complete ? " budget-progress-done" : ""}` });
       fill.style.width = `${p.pct.toFixed(1)}%`;
 
@@ -16611,7 +16636,7 @@ class BudgetDashboardView extends ItemView {
     name.createSpan({ text: "pinned", cls: "budget-badge budget-badge-pinned" });
     head.createSpan({ text: `$${p.saved.toFixed(2)} / $${p.target.toFixed(2)}`, cls: "budget-amount" });
 
-    const pinnedShort = isCheckingGoal(goal) && p.saved > 0 && checkingShortfall(ctx.savingsGoals, ctx.accounts) > 0;
+    const pinnedShort = isCheckingGoal(goal) && (checkingCover(ctx.savingsGoals, ctx.accounts).get(goal.id) || 0) > 0;
     const track = card.createDiv({ cls: `budget-progress-track budget-pinned-track${pinnedShort ? " budget-progress-short" : ""}` });
     const fill = track.createDiv({
       cls: `budget-progress-fill budget-pinned-fill${p.complete ? " budget-pinned-done" : ""}`

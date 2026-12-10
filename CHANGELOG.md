@@ -46,9 +46,10 @@
 - **Goals kept in checking.** A goal's account choice now includes your checking
   account ("set aside here"). Its money stays in checking, held back from what
   you can spend, and you add or take out funds yourself, so there's no transfer
-  to match and nothing waiting on one. When checking holds less than what's set
-  aside in it, those goals' lines turn dashed and red, and a note under the
-  goals says by how much. Edit an existing goal to move it there.
+  to match and nothing waiting on one. Checking's balance covers them from the
+  top of the list, and a goal it can't fully cover turns dashed and red, with a
+  note under the goals saying how much is short. Edit an existing goal to move
+  it there.
 - **Payments applied, in a list under each debt.** "4 payments applied" under a
   debt opens the list. Each payment has **Edit** (amount and date, and for a
   loan whether it was extra), **Move to…** (another debt of the same kind: plan
