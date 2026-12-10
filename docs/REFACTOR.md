@@ -136,3 +136,94 @@ The map was checked before anything was written:
   `src/`, each mutation killed by the same tests as before.
 - The snapshots, unchanged, and the previews, compared pixel for pixel
   against the baseline screenshots.
+
+## Results
+
+### What came out
+
+- **132 modules in `src/`.** The median is 138 lines; the largest is the
+  Overview tab (1,062).
+  - Per folder: `core` 8, `budget` 8, `transactions` 11, `debts` 7,
+    `savings` 8, `subscriptions` 3, `insights` 2, `export` 7, `portfolio` 9,
+    `integrations` 8, `ui` 44, `plugin` 16.
+  - The stylesheet is 31 parts in `src/styles/`.
+- **No import cycles.** Core and the money engine import neither Obsidian
+  nor the screens. `tests/test-modules.js` now enforces this, and it loads
+  the engine in a bare Node with no Obsidian at all.
+- **The three big classes are split into 29 parts**, attached by
+  `addMethods()`.
+- **The shipped files.**
+  - `main.js` is 832 KB, down from 1,023 KB, because comments are dropped.
+  - `styles.css` is the old file byte for byte, plus a two-line header.
+
+### How it was verified
+
+- **Equivalence.** `tools/migration/verify-equivalence.js` against
+  `tests/baselines/main.modular-before.js`:
+  - All 478 declarations and the 315 methods of the 45 classes are present
+    once, character for character.
+  - Nothing else was added beyond 759 import lists, 131 export lists, the
+    29 part classes, 3 `addMethods` calls and the entry point's
+    `module.exports` line.
+  - It was run after every step.
+- **The suite.**
+  - With a browser, 3,578 checks pass against `src/` and the same 3,578
+    against the built `main.js`. The pre-refactor commit had 3,501; the 77
+    added are the new build and module tests.
+  - No existing check was removed, and no assertion changed.
+  - Without a browser (the default here), it's 3,473 and 3,473.
+- **The bundle.** `tests/test-build.js` confirms these things:
+  - Every top-level name survives unrenamed, so there are no missing imports.
+  - `module.exports` is the plugin class.
+  - Source, fresh build and the old single file compute identical results:
+    the allocation in two modes, loans, debt balances, the snapshot and its
+    Markdown and CSV, transaction notes, the subscription audit,
+    necessities, transfers, pay-schedule detection, categorization and CSV
+    parsing, all on the fixture data.
+- **Snapshots.** Overview and Settings are unchanged at every step.
+- **Previews.** All 22 preview scripts were re-run against the built files.
+  - 120 of the 127 screenshots are byte-identical to the baseline.
+  - The other 7 (the portfolio tab and two showcase screens) differ by a few
+    hundred pixels. Re-shooting them from the *old* code gives differences
+    of the same size, so those screens vary from run to run on their own.
+- **Mutations.**
+  - Every suite was re-run on the final tree: in progress at the time of writing; this line is updated when it finishes.
+  - Five mutations had to be migrated because their replacement text used
+    a name the module they now land in doesn't import:
+    - `addLoanMonths`
+    - `regularGoals`
+    - `toLocalISO`
+    - `goalAccountChoices` (two mutations)
+  - The tests then died of a ReferenceError instead of noticing the change.
+    Each now spells the same computation with names in scope and is killed
+    exactly as in the baseline.
+  - `tools/mutate.py` now reports such a mutation as INVALID instead of
+    killed.
+  - That check also caught one that was **always** invalid, on the old file
+    too: "Paid isn't on the Overview row" called the test harness's `el()`.
+    It's fixed, and now fails `test-sinking.js` on the missing button.
+- **Independent review.** In progress at the time of writing: a separate agent fuzzing the old file against the new code. This line is updated with what it finds.
+
+### Compatibility adjustments to the tests
+
+No assertion changed. What changed is how some tests reach the code:
+
+- Tests that check what the code *says* read the source (`P.sourceText()`)
+  instead of `main.js`, which no longer has comments.
+- The two helpers that cut a method's body out of the source also stop at the
+  end of its class, since the last method in a file is no longer followed by
+  a sibling.
+- `harness-for.js`, asked for the current `main.js` while the tests run from
+  source, hands back the main harness: the source modules load once per
+  process.
+
+### What could not be verified here
+
+- The plugin wasn't run inside Obsidian itself; there is no Obsidian in this
+  container. The bundle was loaded the way Obsidian loads it (CommonJS,
+  `require("obsidian")` supplied, `module.exports` read). Every screen was
+  rendered against the stub and in Chromium. It still deserves one look in a
+  real vault before release.
+- The release workflow was dry-run locally from a clean `npm ci` (build
+  check and `npm run check` pass). The GitHub-only steps, attestation and
+  upload, only run on a real tag.
