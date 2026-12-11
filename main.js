@@ -4070,21 +4070,29 @@ function baseCurrentStart(schedule, onDateStr) {
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
 }
+var movedSig = null;
+var movedOut = null;
 function movedPaydays(schedule) {
   const raw = schedule && schedule.moved;
   if (!raw || typeof raw !== "object") return null;
+  const keys = Object.keys(raw).sort();
+  const sig = [schedule.cadence, schedule.anchor_date, String(schedule.days), ...keys.map((k) => `${k}>${raw[k]}`)].join("|");
+  if (sig === movedSig) return movedOut;
   const out = {};
   let any = false;
-  Object.keys(raw).forEach((from) => {
+  keys.forEach((from) => {
     const to = raw[from];
     if (!isISODate(from) || !isISODate(to) || !(to < from)) return;
     if (baseCurrentStart(schedule, from) !== from) return;
-    const before = baseCurrentStart(schedule, addDays(from, -1));
+    const prev = baseCurrentStart(schedule, addDays(from, -1));
+    const before = prev && out[prev] ? out[prev] : prev;
     if (before && !(to > before)) return;
     out[from] = to;
     any = true;
   });
-  return any ? out : null;
+  movedSig = sig;
+  movedOut = any ? out : null;
+  return movedOut;
 }
 function isISODate(v) {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -4105,9 +4113,13 @@ function currentPeriodStart(schedule, onDateStr) {
   const base = baseCurrentStart(schedule, onDateStr);
   const moved = base && movedPaydays(schedule);
   if (!moved) return base;
-  const next = baseNextPayday(schedule, onDateStr);
-  if (next && moved[next] && moved[next] <= onDateStr) return moved[next];
-  return moved[base] || base;
+  let start = moved[base] || base;
+  for (let i = 0; i < 24; i++) {
+    const next = nextPaydayFrom(schedule, start);
+    if (!next || next > onDateStr) return start;
+    start = next;
+  }
+  return start;
 }
 function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
@@ -4276,7 +4288,7 @@ function irregularPaycheck({ schedule, running, deposit = null, todayStr = today
   const upcoming = nextPaydayFrom(schedule, payDate);
   const reset = resetPaySchedule(schedule, payDate);
   const resetNext = reset && nextPaydayFrom(reset, payDate);
-  if (!upcoming || !resetNext) return null;
+  if (!upcoming) return null;
   const moved = {};
   const since = addDays(payDate, -400);
   Object.entries(Object.assign({}, schedule.moved, { [upcoming]: payDate })).forEach(([from, to]) => {
@@ -4289,7 +4301,7 @@ function irregularPaycheck({ schedule, running, deposit = null, todayStr = today
   return {
     payDate,
     upcoming,
-    reset: { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] },
+    reset: resetNext ? { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] } : null,
     keep: { schedule: kept, paydays: [keepNext, nextPaydayFrom(kept, keepNext)] }
   };
 }
@@ -7652,7 +7664,7 @@ var IrregularPaycheckModal = class extends import_obsidian16.Modal {
     const { payDate, upcoming, reset, keep } = this.choices;
     contentEl.createEl("h2", { text: "Irregular paycheck" });
     contentEl.createEl("p", { text: `Paid ${formatShortDate(payDate)}, before your ${formatShortDate(upcoming)} payday.`, cls: "budget-muted" });
-    [["reset", reset, "Reset schedule"], ["keep", keep, "Keep pay periods"]].forEach(
+    [["reset", reset, "Reset schedule"], ["keep", keep, "Keep pay periods"]].filter(([, choice]) => choice).forEach(
       ([key, choice, label]) => new import_obsidian16.Setting(contentEl).setName(`Next paydays ${choice.paydays.filter(Boolean).map(formatShortDate).join(" and ")}`).addButton(
         (b) => b.setButtonText(label).onClick(() => {
           this.close();
@@ -7708,7 +7720,7 @@ var PaycheckCommands = class {
     const closingPeriod = this.lastPaycheckInputs;
     let periodStartStr;
     if (early) {
-      const picked = choice === "reset" ? early.reset : early.keep;
+      const picked = choice === "reset" && early.reset ? early.reset : early.keep;
       this.settings.paySchedule = picked.schedule;
       await writeJSON(this.app, FILES.settings, this.settings);
       periodStartStr = early.payDate;

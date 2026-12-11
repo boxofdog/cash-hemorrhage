@@ -481,6 +481,32 @@ console.log("\n7. The setting");
       H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-14": "Dec 10" } })),
       H.nextPaydayFrom(Object.assign({}, B, { moved: { "2026-12-14": "2026-11-30" } }), "2026-12-01")
     ], [null, null, null, null, "2026-12-14"]);
+    // Two paydays three days apart (15th and 18th): Jan 15 was paid Jan 3,
+    // kept; then Jan 18's pay comes Jan 11, after Jan 3 though before Jan 15.
+    const S1518 = { cadence: "semimonthly", anchor_date: "2026-01-01", days: [15, 18], moved: { "2027-01-15": "2027-01-03" } };
+    const chain = H.irregularPaycheck({ schedule: S1518, running: { periodStartStr: "2027-01-03", nextPaydayStr: "2027-01-18", enteredOn: "2027-01-03" }, todayStr: "2027-01-11" });
+    check("a payday paid early after one already paid early: asked, and kept, both moves hold",
+      chain && [chain.keep.schedule.moved, chain.keep.paydays], [{ "2027-01-15": "2027-01-03", "2027-01-18": "2027-01-11" }, ["2027-02-15", "2027-02-18"]]);
+    const both = Object.assign({}, S1518, { moved: { "2027-01-18": "2027-01-11", "2027-01-15": "2027-01-03" } });
+    check("in whatever order they were saved", [H.paydaysBetween(both, "2027-01-01", "2027-02-20"), H.currentPeriodStart(both, "2027-01-12"), H.currentPeriodStart(both, "2027-01-10")],
+      [["2027-01-03", "2027-01-11", "2027-02-15", "2027-02-18"], "2027-01-11", "2027-01-03"]);
+    // Paid the 1st for the 11th, the 1st itself paid early: no reset can make
+    // both days the 1st, so it asks with keeping only.
+    const S111 = { cadence: "semimonthly", anchor_date: "2026-06-11", days: [1, 11], moved: { "2026-08-11": "2026-07-31", "2026-09-01": "2026-08-19" } };
+    const onlyKeep = H.irregularPaycheck({ schedule: S111, running: { periodStartStr: "2026-08-19", nextPaydayStr: "2026-09-11", enteredOn: "2026-08-19" }, todayStr: "2026-09-01" });
+    check("paid on the other payday's day of the month: asked, with keeping only", onlyKeep && [onlyKeep.reset, onlyKeep.keep.paydays], [null, ["2026-10-01", "2026-10-11"]]);
+    {
+      SettingStub.buttons = [];
+      const m = new H.IrregularPaycheckModal({}, onlyKeep, () => {});
+      m.contentEl = el();
+      m.onOpen();
+      check("and the question shows just that answer", SettingStub.buttons.map((b) => b.label), ["Keep pay periods"]);
+    }
+    const shared = { "2026-12-14": "2026-12-10" };
+    check("a move is checked against the schedule it's on now, even the same move object", [
+      H.movedPaydays(Object.assign({}, B, { moved: shared })),
+      H.movedPaydays({ cadence: "weekly", anchor_date: "2026-12-04", moved: shared })
+    ], [shared, null]);
     // Changed since to paydays on the 12th and 14th: Dec 12 now falls between.
     check("a move the schedule has since outgrown does nothing", H.movedPaydays({ cadence: "semimonthly", anchor_date: "2026-01-01", days: [12, 14], moved: { "2026-12-14": "2026-12-10" } }), null);
     check("one it still fits keeps working", H.movedPaydays({ cadence: "weekly", anchor_date: "2026-12-07", moved: { "2026-12-14": "2026-12-10" } }), { "2026-12-14": "2026-12-10" });

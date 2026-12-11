@@ -160,24 +160,34 @@ function baseCurrentStart(schedule, onDateStr) {
 }
 
 // Paydays paid on another day, once, with the schedule kept: { "2026-12-14":
-// "2026-12-10" } is the Dec 14 payday, paid Dec 10. Only a move to a day
-// after the payday before it counts, onto a payday the schedule has, so the
-// paydays stay in order whatever the schedule is changed to.
+// "2026-12-10" } is the Dec 14 payday, paid Dec 10. Only a move onto a payday
+// the schedule has, to a day after the payday before it (as paid, if that one
+// moved too), counts, so the paydays stay in order whatever the schedule is
+// changed to. Checked once per schedule: the dates are asked for in loops.
+// The last check is kept, keyed by everything it depends on.
+let movedSig = null;
+let movedOut = null;
 function movedPaydays(schedule) {
   const raw = schedule && schedule.moved;
   if (!raw || typeof raw !== "object") return null;
+  const keys = Object.keys(raw).sort();
+  const sig = [schedule.cadence, schedule.anchor_date, String(schedule.days), ...keys.map((k) => `${k}>${raw[k]}`)].join("|");
+  if (sig === movedSig) return movedOut;
   const out = {};
   let any = false;
-  Object.keys(raw).forEach((from) => {
+  keys.forEach((from) => {
     const to = raw[from];
     if (!isISODate(from) || !isISODate(to) || !(to < from)) return;
     if (baseCurrentStart(schedule, from) !== from) return;
-    const before = baseCurrentStart(schedule, addDays(from, -1));
+    const prev = baseCurrentStart(schedule, addDays(from, -1));
+    const before = prev && out[prev] ? out[prev] : prev;
     if (before && !(to > before)) return;
     out[from] = to;
     any = true;
   });
-  return any ? out : null;
+  movedSig = sig;
+  movedOut = any ? out : null;
+  return movedOut;
 }
 
 function isISODate(v) {
@@ -205,10 +215,15 @@ function currentPeriodStart(schedule, onDateStr) {
   const base = baseCurrentStart(schedule, onDateStr);
   const moved = base && movedPaydays(schedule);
   if (!moved) return base;
-  // The next payday, already paid early, or this one, paid earlier still.
-  const next = baseNextPayday(schedule, onDateStr);
-  if (next && moved[next] && moved[next] <= onDateStr) return moved[next];
-  return moved[base] || base;
+  // From the schedule's own payday (or the day it was paid, if earlier), on
+  // through any paid early since: a later payday can have been paid by now.
+  let start = moved[base] || base;
+  for (let i = 0; i < 24; i++) {
+    const next = nextPaydayFrom(schedule, start);
+    if (!next || next > onDateStr) return start;
+    start = next;
+  }
+  return start;
 }
 
 // The start a saved pay period should have: the schedule's, when that differs

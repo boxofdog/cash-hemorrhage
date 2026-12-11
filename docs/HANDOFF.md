@@ -178,7 +178,8 @@ Both answers start the new period on the paycheck's day and save the
 schedule in Settings. The period it cut short ends that day: its leftover
 counts spending up to then, and spending from then on is the new period's.
 - **Reset** re-anchors the schedule on that day. Twice a month, only the
-  payday it came early for moves.
+  payday it came early for moves. If the paycheck came on the other payday's
+  day of the month, no reset can work, so only Keep is offered.
 - **Keep** records that payday as paid early, in the schedule:
   `paySchedule.moved = { "2026-12-14": "2026-12-10" }`.
   - `nextPaydayFrom` and `currentPeriodStart` honour it, and so does
@@ -191,8 +192,11 @@ counts spending up to then, and spending from then on is the new period's.
     paycheck.
   - Moves over about a year old are dropped when another is added.
   - `movedPaydays` ignores a move that isn't onto one of the schedule's
-    paydays, or that would land on or before the payday before it. That
-    keeps paydays in order after the schedule is changed.
+    paydays, or that would land on or before the payday before it (as
+    paid, if that one moved too, so a run of early paychecks chains). That
+    keeps paydays in order after the schedule is changed. It checks once per
+    schedule and caches the result: with dozens of moves, checking on every
+    call made a recalculation take 40 times as long.
   - A kept monthly period can run past 35 days, so Enter Paycheck accepts the
     schedule's own payday up to 62 days out. A typed date is still held to
     35.

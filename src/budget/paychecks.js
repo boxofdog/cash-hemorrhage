@@ -148,9 +148,11 @@ function irregularPaycheck({ schedule, running, deposit = null, todayStr = today
   // paycheck. It can't be past the end: it's no later than today.
   if (daysBetween(start, payDate) <= daysBetween(payDate, end)) return null;
   const upcoming = nextPaydayFrom(schedule, payDate);
+  // Twice a month, a reset can be impossible: paid on the other payday's
+  // day of the month. Then keeping is the only way to go on.
   const reset = resetPaySchedule(schedule, payDate);
   const resetNext = reset && nextPaydayFrom(reset, payDate);
-  if (!upcoming || !resetNext) return null;
+  if (!upcoming) return null;
   // Kept, the payday it beat is recorded as paid that day, so every date the
   // schedule gives (the period, the paychecks before a goal, the deposits to
   // pick from) agrees. A schedule found from your paychecks is saved as it
@@ -167,7 +169,7 @@ function irregularPaycheck({ schedule, running, deposit = null, todayStr = today
   return {
     payDate,
     upcoming,
-    reset: { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] },
+    reset: resetNext ? { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] } : null,
     keep: { schedule: kept, paydays: [keepNext, nextPaydayFrom(kept, keepNext)] }
   };
 }

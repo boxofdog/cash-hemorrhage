@@ -71,7 +71,7 @@ class PaycheckCommands {
     if (early) {
       // Either answer's schedule has that day as a payday, so from here on it
       // agrees with the period.
-      const picked = choice === "reset" ? early.reset : early.keep;
+      const picked = choice === "reset" && early.reset ? early.reset : early.keep;
       this.settings.paySchedule = picked.schedule;
       await writeJSON(this.app, FILES.settings, this.settings);
       periodStartStr = early.payDate;

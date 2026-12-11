@@ -189,7 +189,7 @@ class IrregularPaycheckModal extends Modal {
     const { payDate, upcoming, reset, keep } = this.choices;
     contentEl.createEl("h2", { text: "Irregular paycheck" });
     contentEl.createEl("p", { text: `Paid ${formatShortDate(payDate)}, before your ${formatShortDate(upcoming)} payday.`, cls: "budget-muted" });
-    [["reset", reset, "Reset schedule"], ["keep", keep, "Keep pay periods"]].forEach(([key, choice, label]) =>
+    [["reset", reset, "Reset schedule"], ["keep", keep, "Keep pay periods"]].filter(([, choice]) => choice).forEach(([key, choice, label]) =>
       new Setting(contentEl)
         .setName(`Next paydays ${choice.paydays.filter(Boolean).map(formatShortDate).join(" and ")}`)
         .addButton((b) =>
