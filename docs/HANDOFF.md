@@ -108,19 +108,29 @@ Found by the independent reviews of the pay-period fixes. They're older than
 those fixes, and each needs a decision about how the plugin should behave
 before it can be fixed:
 
-- **A paycheck entered before its payday** (the deposit lands early, or pay
-  arrives the Friday before a weekend payday) is taken as this period's
-  paycheck entered again.
-  - What goes wrong: the ending period's leftover isn't offered, the
-    previous paycheck's history line is overwritten (same date), and an
-    automatic allowance is captured for about four weeks.
-  - What compounds it: entering it again on the real payday then offers the
-    merged period's leftover, counting days not yet lived. In auto mode
-    that's about $733 against a real $415.
-  - Why it got bigger: the old code offered $535 there and lost the second,
-    legitimate sweep; the payday fixes made that second sweep reachable.
-  - It needs a decision: should an early paycheck start the new period on the
-    day it's entered, or on the payday?
+- **A period that closes before its recorded end.** This happens with a
+  paycheck entered before its payday (the deposit lands early, pay arrives the
+  Friday before a weekend payday) or being paid on a payday you'd typed as
+  skipped.
+  - What's offered: the period's whole allowance minus what's been spent so
+    far. With an automatic allowance, that includes days not yet lived, so
+    the suggestion can be too high. You see and can edit the amount before
+    anything moves.
+  - Example: entering the paycheck the day before payday, then again on
+    payday, offers about $733 in auto mode against a real $415.
+  - Why it shows up more now: the old code mostly lost these sweeps
+    altogether. Its start repair folded the period into the next one. The
+    pay-period fixes keep a period that starts on a real payday, so its
+    leftover is offered now. In a fuzz of 400 random lives: 7,572 days
+    covered by a sweep against 4,523 before, but 79 sweeps offered before
+    their period's recorded end against 48.
+  - A paycheck entered before its payday is also taken as this period's
+    paycheck entered again, so the previous paycheck's history line is
+    overwritten (same date).
+  - It needs a decision: should a period that closes early be cut short at
+    the new period's start, with an automatic allowance prorated to the days
+    lived? And should an early paycheck start the new period on the day it's
+    entered, or on the payday?
 - **A detected (not saved) pay schedule and a period that lapses before a
   reload.** The roll on load uses only the saved schedule, so that period's
   leftover is never offered. The fix could be rolling with the detected
