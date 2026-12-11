@@ -104,17 +104,6 @@ all test data is synthetic.
 
 ## Open items and ideas
 
-- **Bug, found during the refactor review, not yet fixed.** For a **monthly**
-  pay schedule anchored on the 29th–31st, `currentPeriodStart`
-  (`src/budget/pay-schedule.js`) steps back a month with `Date.setMonth(-1)`.
-  That overflows: the period start lands 1–3 days late, and on payday it lands
-  after the date asked about.
-  - Example: anchor `2026-01-31`. On `2026-04-30` it gives `2026-05-01`; on
-    `2026-03-05` it gives `2026-03-03` instead of `2026-02-28`.
-  - It's the very case `addLoanMonths`'s comment warns about.
-  - Weekly, biweekly and semimonthly schedules are fine.
-  - It was there before the refactor, identically. The refactor rule was
-    "document, don't silently fix", so it waits for the user's go-ahead.
 - **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
   passing sinking-fund rows to the allocation, and only because a row it
   expects is missing (the "recalculate leaves them out" mutation).

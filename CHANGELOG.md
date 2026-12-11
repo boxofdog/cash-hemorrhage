@@ -2,6 +2,13 @@
 
 ## 1.32.1 (unreleased)
 
+### Fixed
+
+- **Paid monthly on the 29th, 30th or 31st? Your pay period now starts on
+  payday.** It could start a day or three off, even the day after payday, so
+  a bill due in those days could drop out of what's due this period. An
+  existing period corrects itself the next time the dashboard updates.
+
 ### Changed
 
 - **Nothing you'll notice.** The plugin's code was reorganised behind the

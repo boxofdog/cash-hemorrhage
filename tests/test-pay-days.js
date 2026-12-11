@@ -109,6 +109,93 @@ console.log("\n7. The setting");
   r = await run(null);
   check("no schedule yet: the usual fields", names(r.root).includes("A known payday"), true);
 
+  // =========================================================================
+  console.log("\n8. Paid monthly on the 29th, 30th or 31st: when the period began");
+  {
+    const M = (anchor) => ({ cadence: "monthly", anchor_date: anchor });
+    const start = (anchor, on) => H.currentPeriodStart(M(anchor), on);
+    // Stepping back a month with Date.setMonth(-1) from the 31st reached
+    // "April 31", which is May 1: the start landed after the day asked about.
+    check("paid on the 31st, on Apr 30 (that month's payday): it began that day, not May 1", start("2026-01-31", "2026-04-30"), "2026-04-30");
+    check("on Feb 28 (February's payday): it began that day, not Mar 3", start("2026-01-31", "2026-02-28"), "2026-02-28");
+    check("on Mar 5: it began Feb 28, not Mar 3", start("2026-01-31", "2026-03-05"), "2026-02-28");
+    check("on Mar 31: it began that day", start("2026-01-31", "2026-03-31"), "2026-03-31");
+    check("in a leap year, Feb 29", [start("2028-01-31", "2028-02-29"), start("2028-01-31", "2028-03-15")], ["2028-02-29", "2028-02-29"]);
+    check("across the new year: Dec 31", start("2026-01-31", "2027-01-15"), "2026-12-31");
+    check("paid on the 30th: Feb 28, then Mar 30", [start("2026-01-30", "2026-03-01"), start("2026-01-30", "2026-03-30")], ["2026-02-28", "2026-03-30"]);
+    check("paid on the 29th: Feb 28 in a short year", start("2026-01-29", "2026-03-01"), "2026-02-28");
+    check("paid on the 15th: unchanged", [start("2026-01-15", "2026-03-10"), start("2026-01-15", "2026-03-15"), start("2026-01-15", "2026-01-02")], ["2026-02-15", "2026-03-15", "2025-12-15"]);
+
+    // Every payday of the month, every day of three years: the start is a
+    // payday (the anchor's day, or the month's last day if it's shorter), on
+    // or before the date, and the next payday after it is the one after the date.
+    const bad = [];
+    let n = 0;
+    for (let day = 1; day <= 31; day++) {
+      const sched = M(`2026-01-${String(day).padStart(2, "0")}`);
+      for (let d = "2026-01-01"; d <= "2028-12-31"; d = H.addDays(d, 1)) {
+        n++;
+        const s0 = H.currentPeriodStart(sched, d);
+        const next = H.nextPaydayFrom(sched, d);
+        const [y, m, dd] = s0.split("-").map(Number);
+        const payday = Math.min(day, new Date(y, m, 0).getDate());
+        if (!(s0 <= d) || dd !== payday || H.nextPaydayFrom(sched, s0) !== next) bad.push(`${day}: ${d} → ${s0} (next ${next})`);
+      }
+    }
+    check(`all ${n} (payday, date) pairs: the start is the payday right before the next`, bad.slice(0, 5), []);
+  }
+
+  // =========================================================================
+  console.log("\n9. The plugin uses it: rolling a lapsed period, and repairing a saved start");
+  {
+    const RealDate = Date;
+    const pin = (iso) => {
+      const now = new RealDate(`${iso}T12:00:00`).getTime();
+      global.Date = class extends RealDate {
+        constructor(...a) { if (a.length === 0) super(now); else super(...a); }
+        static now() { return now; }
+      };
+    };
+    const F = H.FILES;
+    const makeApp = (files) => {
+      const store = {};
+      Object.entries(files).forEach(([k, v]) => (store[k] = JSON.stringify(v)));
+      return {
+        _store: store,
+        vault: { adapter: { exists: async (p) => p in store, read: async (p) => store[p], write: async (p, d) => { store[p] = d; }, mkdir: async () => {}, list: async () => ({ files: [], folders: [] }) }, getFiles: () => [] },
+        secretStorage: { getSecret: () => null, setSecret: () => {} },
+        workspace: { _leaves: [], getLeavesOfType() { return this._leaves; } }
+      };
+    };
+    const makePlugin = (app) => {
+      const p = Object.create(H.__PluginClass.prototype);
+      Object.assign(p, { app, manifest: { id: "budget-tracker" }, syncing: false, openSettings() {},
+        settings: Object.assign({}, H.DEFAULT_SETTINGS, { paySchedule: M31 }) });
+      return p;
+    };
+    const M31 = { cadence: "monthly", anchor_date: "2026-01-31" };
+    const accounts = [{ id: "Checking", type: "checking", current_balance: 1000 }];
+    try {
+      // The period that ended on Apr 30's payday rolls on that day.
+      pin("2026-04-30");
+      let app = makeApp({ [F.accounts]: accounts, [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 1000, alreadyDeposited: true, periodStartStr: "2026-03-31", nextPaydayStr: "2026-04-30" }, savedAt: "2026-03-31" } });
+      let p = makePlugin(app);
+      await p.loadActivePeriod();
+      const rolled = p.lastPaycheckInputs || {};
+      check("on Apr 30, a lapsed monthly period rolls to start Apr 30 and end May 31", [rolled.periodStartStr, rolled.nextPaydayStr], ["2026-04-30", "2026-05-31"]);
+
+      // A start saved by the old arithmetic (Mar 3 for a Feb 28 payday) is put right.
+      pin("2026-03-05");
+      app = makeApp({ [F.accounts]: accounts, [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 1000, alreadyDeposited: true, periodStartStr: "2026-03-03", nextPaydayStr: "2026-03-31" }, savedAt: "2026-03-03" } });
+      p = makePlugin(app);
+      await p.loadActivePeriod();
+      await p.recalculate();
+      check("a period saved with the wrong start (Mar 3) is repaired to Feb 28", p.lastPaycheckInputs && p.lastPaycheckInputs.periodStartStr, "2026-02-28");
+    } finally {
+      global.Date = RealDate;
+    }
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

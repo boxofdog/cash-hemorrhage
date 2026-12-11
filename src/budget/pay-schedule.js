@@ -1,6 +1,6 @@
 // Paydays: the cadence, the next payday, where the current period starts.
 
-import { addDays, daysBetween, normalizeDate, todayLocal, toLocalISO } from "../core/dates.js";
+import { addDays, daysBetween, dueDayInMonth, normalizeDate, todayLocal, toLocalISO } from "../core/dates.js";
 
 const PAY_CADENCES = {
   weekly: { label: "Weekly", days: 7 },
@@ -128,8 +128,14 @@ function currentPeriodStart(schedule, onDateStr) {
     const past = semimonthlyPaydaysAround(schedule, onDateStr).filter((x) => x <= onDateStr);
     return past.length ? past[past.length - 1] : null;
   }
-  d.setMonth(d.getMonth() - 1);
-  return toLocalISO(d);
+  // Monthly: the anchor's day in the month before the next payday, held to
+  // that month's last day, the way nextPaydayFrom finds paydays going forward
+  // (paid on the 31st means Feb 28, Apr 30). Stepping back with setMonth(-1)
+  // can't do that: from May 31 it reaches "April 31", which is May 1.
+  const anchorDay = new Date(`${schedule.anchor_date}T00:00:00`).getDate();
+  const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
+  return toLocalISO(prev);
 }
 
 // Guesses a schedule from paycheck-categorized deposits, so the setting can be

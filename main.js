@@ -4048,8 +4048,10 @@ function currentPeriodStart(schedule, onDateStr) {
     const past = semimonthlyPaydaysAround(schedule, onDateStr).filter((x) => x <= onDateStr);
     return past.length ? past[past.length - 1] : null;
   }
-  d.setMonth(d.getMonth() - 1);
-  return toLocalISO(d);
+  const anchorDay = (/* @__PURE__ */ new Date(`${schedule.anchor_date}T00:00:00`)).getDate();
+  const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
+  return toLocalISO(prev);
 }
 function resolvePaySchedule(settings, transactions) {
   const saved = settings && settings.paySchedule;

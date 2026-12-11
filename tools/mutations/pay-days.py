@@ -16,4 +16,10 @@ MUTATIONS = [
  ("same day accepted", "        if (a === b) {\n          new Notice(\"Enter two different days.\", 6000);\n          return;\n        }\n", ""),
  ("days saved unsorted", "days: [a, b].sort((x, y) => x - y)", "days: [a, b]"),
  ("anchor save drops the days", "Object.assign({}, this.plugin.settings.paySchedule, { cadence: sched.cadence || \"biweekly\", anchor_date: norm })", "{ cadence: sched.cadence || \"biweekly\", anchor_date: norm }"),
+ # Monthly paydays on the 29th-31st: the month before the next payday.
+ ("monthly start: setMonth overflow is back", "  const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);\n  prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));", "  const prev = new Date(d);\n  prev.setMonth(prev.getMonth() - 1);"),
+ ("monthly start: the next payday's day, not the anchor's", "prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));", "prev.setDate(dueDayInMonth(d.getDate(), prev.getFullYear(), prev.getMonth()));"),
+ ("monthly start: not held to the month's end", "prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));", "prev.setDate(anchorDay);"),
+ ("monthly start: two months back", "const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);", "const prev = new Date(d.getFullYear(), d.getMonth() - 2, 1);"),
+ ("monthly start: the next payday itself", "  return toLocalISO(prev);\n}", "  return toLocalISO(d);\n}"),
 ]
