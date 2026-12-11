@@ -170,23 +170,32 @@ periods?" when all of these hold:
   deposit's date, or today without one;
 - that day is past the running period's halfway point. Nearer its start,
   it's taken as that period's paycheck entered again, as before. A period
-  that rolled on without its paycheck entered is waiting for this one, so
-  without a deposit it isn't asked.
+  with no paycheck entered yet is waiting for this one, so without a deposit
+  it isn't asked. That means no `enteredOn`: a roll leaves it unset, and a
+  balance update clears `autoRolled`, so the roll mark can't be relied on.
 
 Both answers start the new period on the paycheck's day and save the
 schedule in Settings. The period it cut short ends that day: its leftover
 counts spending up to then, and spending from then on is the new period's.
 - **Reset** re-anchors the schedule on that day. Twice a month, only the
   payday it came early for moves.
-- **Keep** ends the new period on the schedule's payday after the one it
-  beat, and marks the period `offCycle`. A schedule found from your
-  paychecks is saved as it was found: found again after this paycheck is
-  filed, it would count from this paycheck. While it runs:
-  - the start repair (load and recalculate) leaves it alone;
-  - entering its paycheck again keeps its start and mark;
-  - Enter Paycheck fills in its own end.
-
-  It rolls on its end as usual, and the rolled period isn't marked.
+- **Keep** records that payday as paid early, in the schedule:
+  `paySchedule.moved = { "2026-12-14": "2026-12-10" }`.
+  - `nextPaydayFrom` and `currentPeriodStart` honour it, and so does
+    everything built on them: the period start and its repair, the roll,
+    paychecks left before a goal, the deposits Enter Paycheck lists, its
+    prefilled payday, and the Settings list of next paydays.
+  - The kept period needs no special handling anywhere else.
+  - A schedule found from your paychecks is saved as it was found, with the
+    move. Found again after this paycheck is filed, it would count from this
+    paycheck.
+  - Moves over about a year old are dropped when another is added.
+  - `movedPaydays` ignores a move that isn't onto one of the schedule's
+    paydays, or that would land on or before the payday before it. That
+    keeps paydays in order after the schedule is changed.
+  - A kept monthly period can run past 35 days, so Enter Paycheck accepts the
+    schedule's own payday up to 62 days out. A typed date is still held to
+    35.
 
 Closing the question enters nothing, and the deposit isn't filed.
 
@@ -202,6 +211,13 @@ Known limits:
   before you enter it, the schedule found from your paychecks already counts
   from it, so you aren't asked. The running period moves to that day at the
   next recalculation, as a reset would.
+- Kept, the payday it beat is no longer a payday. A deposit dated on it, a
+  few days into the kept period, is that period's paycheck again (it
+  replaces its line), as in any period.
+- Obsidian left open past a period's end keeps that period in memory until
+  you enter a paycheck (the "open into payday" behaviour). An early paycheck
+  for the period after is then taken as the missed period's paycheck,
+  without the question. After a reload, it's asked about.
 
 Nobody has asked for the items below; raise them only if relevant.
 

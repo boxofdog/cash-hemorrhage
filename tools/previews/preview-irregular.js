@@ -19,7 +19,7 @@ const fns = ["formatShortDate", "formatChartDate", "todayLocal", "toLocalISO"].m
 const MODAL = `const IrregularPaycheckModal = ${H.IrregularPaycheckModal.toString().replace(/import_obsidian\d*\./g, "")};`;
 // Paid every 2 weeks on Mondays; this one came the Friday before.
 const B = { cadence: "biweekly", anchor_date: "2026-11-30" };
-const choices = H.irregularPaycheck({ schedule: B, running: { paycheckAmount: 1600, periodStartStr: "2026-11-30", nextPaydayStr: "2026-12-14" }, todayStr: "2026-12-11" });
+const choices = H.irregularPaycheck({ schedule: B, running: { paycheckAmount: 1600, periodStartStr: "2026-11-30", nextPaydayStr: "2026-12-14", enteredOn: "2026-11-30" }, todayStr: "2026-12-11" });
 const body = `<div class="modal" id="modal"></div>
 <script>${OBSIDIAN_JS}
 ${fns}

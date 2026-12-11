@@ -67,9 +67,9 @@ function payCadenceLabel(schedule) {
   return spec.label.toLowerCase();
 }
 
-// The next payday strictly after fromDateStr, derived from an anchor payday and
-// a cadence. Deterministic, so the date half of a pay period never needs typing.
-function nextPaydayFrom(schedule, fromDateStr) {
+// The schedule's own next payday strictly after fromDateStr, from its anchor
+// and cadence, before any one-off move (see movedPaydays).
+function baseNextPayday(schedule, fromDateStr) {
   if (!schedule || !schedule.anchor_date || !schedule.cadence) return null;
   const spec = PAY_CADENCES[schedule.cadence];
   if (!spec) return null;
@@ -138,9 +138,9 @@ function resetPaySchedule(schedule, payDate) {
   return out;
 }
 
-// The payday on or before a date — i.e. when the current period began.
-function currentPeriodStart(schedule, onDateStr) {
-  const next = nextPaydayFrom(schedule, onDateStr);
+// The schedule's own payday on or before a date, before any one-off move.
+function baseCurrentStart(schedule, onDateStr) {
+  const next = baseNextPayday(schedule, onDateStr);
   if (!next) return null;
   const spec = PAY_CADENCES[schedule.cadence];
   if (spec && spec.days) return addDays(next, -spec.days);
@@ -157,6 +157,58 @@ function currentPeriodStart(schedule, onDateStr) {
   const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
+}
+
+// Paydays paid on another day, once, with the schedule kept: { "2026-12-14":
+// "2026-12-10" } is the Dec 14 payday, paid Dec 10. Only a move to a day
+// after the payday before it counts, onto a payday the schedule has, so the
+// paydays stay in order whatever the schedule is changed to.
+function movedPaydays(schedule) {
+  const raw = schedule && schedule.moved;
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  let any = false;
+  Object.keys(raw).forEach((from) => {
+    const to = raw[from];
+    if (!isISODate(from) || !isISODate(to) || !(to < from)) return;
+    if (baseCurrentStart(schedule, from) !== from) return;
+    const before = baseCurrentStart(schedule, addDays(from, -1));
+    if (before && !(to > before)) return;
+    out[from] = to;
+    any = true;
+  });
+  return any ? out : null;
+}
+
+function isISODate(v) {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+
+// The next payday strictly after fromDateStr. Deterministic, so the date half
+// of a pay period never needs typing. A payday paid early is on the day it
+// was paid.
+function nextPaydayFrom(schedule, fromDateStr) {
+  let next = baseNextPayday(schedule, fromDateStr);
+  const moved = movedPaydays(schedule);
+  if (!moved) return next;
+  for (let i = 0; next && i < 24; i++) {
+    const to = moved[next];
+    if (!to) return next;
+    if (to > fromDateStr) return to;
+    next = baseNextPayday(schedule, next);
+  }
+  return next;
+}
+
+// The payday on or before a date — i.e. when the current period began.
+function currentPeriodStart(schedule, onDateStr) {
+  const base = baseCurrentStart(schedule, onDateStr);
+  const moved = base && movedPaydays(schedule);
+  if (!moved) return base;
+  // The next payday, already paid early, or this one, paid earlier still.
+  const next = baseNextPayday(schedule, onDateStr);
+  if (next && moved[next] && moved[next] <= onDateStr) return moved[next];
+  return moved[base] || base;
 }
 
 // The start a saved pay period should have: the schedule's, when that differs
@@ -234,7 +286,9 @@ function detectPaySchedule(transactions) {
 }
 
 // Returns an error message string, or null if the date is usable.
-function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
+// maxDays is longer for your schedule's own payday: with a payday paid early,
+// a monthly period can run past 35 days.
+function validateNextPayday(nextPaydayStr, todayStr = todayLocal(), maxDays = 35) {
   if (!nextPaydayStr || !nextPaydayStr.trim()) {
     return "Pick your next expected payday.";
   }
@@ -256,14 +310,14 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
   if (diff < 0) {
     return `That payday (${normalized}) is in the past. Enter your NEXT payday, not the last one.`;
   }
-  if (diff > 35) {
+  if (diff > maxDays) {
     return `That payday (${normalized}) is ${diff} days away. A pay period over 35 days is almost certainly a typo — check the year and month.`;
   }
   return null;
 }
 
 export {
-  currentPeriodStart, dayOrdinal, detectPaySchedule, nextPaydayFrom, PAY_CADENCES, payCadenceLabel,
+  currentPeriodStart, dayOrdinal, detectPaySchedule, movedPaydays, nextPaydayFrom, PAY_CADENCES, payCadenceLabel,
   paydaysBetween, repairedPeriodStart, resetPaySchedule, resolvePaySchedule, semimonthlyDays,
   semimonthlyPaydaysAround, validateNextPayday
 };

@@ -389,14 +389,15 @@ console.log("\n7. The setting");
   {
     // Paid every 2 weeks on Mondays: Nov 30, Dec 14, Dec 28, Jan 11. Dec 11 is the Friday before.
     const B = { cadence: "biweekly", anchor_date: "2026-11-30" };
-    const running = { paycheckAmount: 1600, periodStartStr: "2026-11-30", nextPaydayStr: "2026-12-14" };
+    const running = { paycheckAmount: 1600, periodStartStr: "2026-11-30", nextPaydayStr: "2026-12-14", enteredOn: "2026-11-30" };
+    const movedB = (to) => Object.assign({}, B, { moved: { "2026-12-14": to } });
     const ask = (o) => H.irregularPaycheck(Object.assign({ schedule: B, running, todayStr: "2026-12-11" }, o));
     const shape = (q) => q && [q.payDate, q.upcoming, q.reset.paydays, q.keep.paydays];
     const fri = ask({});
     check("paid the Friday before a Monday payday: asked, with the next two paydays each way",
       shape(fri), ["2026-12-11", "2026-12-14", ["2026-12-25", "2027-01-08"], ["2026-12-28", "2027-01-11"]]);
-    check("reset counts every 2 weeks from that day; keep is the schedule as it was", [fri.reset.schedule, fri.keep.schedule],
-      [{ cadence: "biweekly", anchor_date: "2026-12-11" }, B]);
+    check("reset counts every 2 weeks from that day; keep records the Dec 14 payday as paid Dec 11", [fri.reset.schedule, fri.keep.schedule],
+      [{ cadence: "biweekly", anchor_date: "2026-12-11" }, movedB("2026-12-11")]);
     check("the deposit picked says when it came", shape(ask({ deposit: { date: "2026-12-10" } })),
       ["2026-12-10", "2026-12-14", ["2026-12-24", "2027-01-07"], ["2026-12-28", "2027-01-11"]]);
     check("a deposit dated after today counts as today", ask({ deposit: { date: "2026-12-12" } }).payDate, "2026-12-11");
@@ -410,30 +411,34 @@ console.log("\n7. The setting");
     check("a deposit from before the period: not asked", ask({ deposit: { date: "2026-11-27" } }), null);
     check("a period that rolled on without its paycheck: this is its paycheck, not asked",
       ask({ running: Object.assign({}, running, { autoRolled: true, paycheckAmount: 0 }) }), null);
+    // A newer balance (every sync) clears the roll mark; no paycheck was entered all the same.
+    check("nor once a balance update has cleared its roll mark", ask({ running: { periodStartStr: "2026-11-30", nextPaydayStr: "2026-12-14", paycheckAmount: 0, autoRolled: false } }), null);
     check("unless the deposit picked came late in it", shape(ask({ running: Object.assign({}, running, { autoRolled: true }), deposit: { date: "2026-12-11" } }))[0], "2026-12-11");
     check("paid on a payday, past halfway through a longer period you typed: not asked",
       ask({ running: Object.assign({}, running, { nextPaydayStr: "2026-12-24" }), todayStr: "2026-12-14" }), null);
     check("no schedule, or no period running: not asked", [ask({ schedule: null }), ask({ running: null })], [null, null]);
     const found = ask({ schedule: Object.assign({}, B, { inferred: true }) });
-    check("a schedule found from your paychecks is kept as a saved one", found.keep.schedule, B);
+    check("a schedule found from your paychecks is kept as a saved one", found.keep.schedule, movedB("2026-12-11"));
+    const old = ask({ schedule: Object.assign({}, B, { moved: { "2025-06-09": "2025-06-06", "2026-11-16": "2026-11-13" } }) });
+    check("keeping adds to the moves already recorded, and drops those over a year old", old.keep.schedule.moved, { "2026-11-16": "2026-11-13", "2026-12-14": "2026-12-11" });
 
     const W = { cadence: "weekly", anchor_date: "2026-12-04" };
-    check("weekly, paid Thursday for Friday", shape(H.irregularPaycheck({ schedule: W, running: { periodStartStr: "2026-12-04", nextPaydayStr: "2026-12-11" }, todayStr: "2026-12-10" })),
+    check("weekly, paid Thursday for Friday", shape(H.irregularPaycheck({ schedule: W, running: { periodStartStr: "2026-12-04", nextPaydayStr: "2026-12-11", enteredOn: "2026-12-04" }, todayStr: "2026-12-10" })),
       ["2026-12-10", "2026-12-11", ["2026-12-17", "2026-12-24"], ["2026-12-18", "2026-12-25"]]);
     // Aug 15, 2026 is a Saturday.
     const S115 = { cadence: "semimonthly", anchor_date: "2026-01-01", days: [1, 15] };
-    const semi = H.irregularPaycheck({ schedule: S115, running: { periodStartStr: "2026-08-01", nextPaydayStr: "2026-08-15" }, todayStr: "2026-08-14" });
+    const semi = H.irregularPaycheck({ schedule: S115, running: { periodStartStr: "2026-08-01", nextPaydayStr: "2026-08-15", enteredOn: "2026-08-01" }, todayStr: "2026-08-14" });
     check("twice a month, paid the 14th for the 15th: reset moves that payday only", [semi.reset.schedule.days, semi.reset.paydays, semi.keep.paydays],
       [[1, 14], ["2026-09-01", "2026-09-14"], ["2026-09-01", "2026-09-15"]]);
     const S1531 = { cadence: "semimonthly", anchor_date: "2026-01-01", days: [15, 31] };
-    const semiEnd = H.irregularPaycheck({ schedule: S1531, running: { periodStartStr: "2026-11-15", nextPaydayStr: "2026-11-30" }, todayStr: "2026-11-27" });
+    const semiEnd = H.irregularPaycheck({ schedule: S1531, running: { periodStartStr: "2026-11-15", nextPaydayStr: "2026-11-30", enteredOn: "2026-11-15" }, todayStr: "2026-11-27" });
     check("paid the 27th for the 31st held to Nov 30: it's the 31st that moves", [semiEnd.reset.schedule.days, semiEnd.reset.paydays, semiEnd.keep.paydays],
       [[15, 27], ["2026-12-15", "2026-12-27"], ["2026-12-15", "2026-12-31"]]);
-    const semiNext = H.irregularPaycheck({ schedule: S115, running: { periodStartStr: "2026-12-15", nextPaydayStr: "2027-01-01" }, todayStr: "2026-12-31" });
+    const semiNext = H.irregularPaycheck({ schedule: S115, running: { periodStartStr: "2026-12-15", nextPaydayStr: "2027-01-01", enteredOn: "2026-12-15" }, todayStr: "2026-12-31" });
     check("paid Dec 31 for Jan 1: the 1st moves to the 31st", [semiNext.reset.schedule.days, semiNext.reset.paydays], [[15, 31], ["2027-01-15", "2027-01-31"]]);
     // Jan 31, 2027 is a Sunday.
     const M31 = { cadence: "monthly", anchor_date: "2026-01-31" };
-    const mon = H.irregularPaycheck({ schedule: M31, running: { periodStartStr: "2026-12-31", nextPaydayStr: "2027-01-31" }, todayStr: "2027-01-29" });
+    const mon = H.irregularPaycheck({ schedule: M31, running: { periodStartStr: "2026-12-31", nextPaydayStr: "2027-01-31", enteredOn: "2026-12-31" }, todayStr: "2027-01-29" });
     check("monthly on the 31st, paid the 29th: both next paydays are Feb 28, the one after shows the difference",
       [mon.reset.schedule, mon.reset.paydays, mon.keep.paydays], [{ cadence: "monthly", anchor_date: "2027-01-29" }, ["2027-02-28", "2027-03-29"], ["2027-02-28", "2027-03-31"]]);
 
@@ -443,7 +448,7 @@ console.log("\n7. The setting");
     let asked = 0, bad = [];
     for (const sched of [B, W, S115, S1531, M31, { cadence: "monthly", anchor_date: "2026-01-29" }, { cadence: "semimonthly", anchor_date: "2026-01-01", days: [10, 25] }]) {
       for (let d = "2026-01-01"; d <= "2027-12-31"; d = H.addDays(d, 1)) {
-        const r = { periodStartStr: H.currentPeriodStart(sched, d), nextPaydayStr: H.nextPaydayFrom(sched, d) };
+        const r = { periodStartStr: H.currentPeriodStart(sched, d), nextPaydayStr: H.nextPaydayFrom(sched, d), enteredOn: H.currentPeriodStart(sched, d) };
         const q = H.irregularPaycheck({ schedule: sched, running: r, todayStr: d });
         const second = H.daysBetween(r.periodStartStr, d) > H.daysBetween(d, r.nextPaydayStr);
         if (!!q !== (second && r.periodStartStr !== d)) { bad.push(`${sched.cadence} ${d} asked=${!!q}`); continue; }
@@ -451,19 +456,63 @@ console.log("\n7. The setting");
         asked++;
         const up = H.nextPaydayFrom(sched, d);
         if (H.currentPeriodStart(q.reset.schedule, d) !== d || H.nextPaydayFrom(q.reset.schedule, d) !== q.reset.paydays[0] ||
+          H.currentPeriodStart(q.keep.schedule, d) !== d || H.nextPaydayFrom(q.keep.schedule, d) !== q.keep.paydays[0] ||
+          H.currentPeriodStart(q.keep.schedule, H.addDays(q.keep.paydays[0], -1)) !== d ||
           q.upcoming !== r.nextPaydayStr || q.keep.paydays[0] !== H.nextPaydayFrom(sched, up) || q.keep.paydays[0] <= up ||
           !(q.reset.paydays[1] > q.reset.paydays[0]) || !(q.keep.paydays[1] > q.keep.paydays[0])) bad.push(`${sched.cadence} ${d}`);
       }
     }
     check(`every schedule over two years: asked only past halfway, and both answers line up (${asked} asked)`, [asked > 500, bad.slice(0, 3)], [true, []]);
 
-    check("a kept period is running from its start up to its end", [
-      H.runningOffCycle({ offCycle: true, periodStartStr: "2026-12-11", nextPaydayStr: "2026-12-28" }, "2026-12-11"),
-      H.runningOffCycle({ offCycle: true, periodStartStr: "2026-12-11", nextPaydayStr: "2026-12-28" }, "2026-12-27"),
-      H.runningOffCycle({ offCycle: true, periodStartStr: "2026-12-11", nextPaydayStr: "2026-12-28" }, "2026-12-28"),
-      H.runningOffCycle({ offCycle: true, periodStartStr: "2026-12-11", nextPaydayStr: "2026-12-28" }, "2026-12-10"),
-      H.runningOffCycle({ periodStartStr: "2026-12-11", nextPaydayStr: "2026-12-28" }, "2026-12-15")
-    ], [true, true, false, false, false]);
+    // A payday paid early, with the schedule kept, is on the day it was paid.
+    const K = movedB("2026-12-10");
+    check("kept: the next payday after Dec 9 is Dec 10, and after Dec 10 it's Dec 28", [H.nextPaydayFrom(K, "2026-12-09"), H.nextPaydayFrom(K, "2026-12-10"), H.nextPaydayFrom(K, "2026-12-14")], ["2026-12-10", "2026-12-28", "2026-12-28"]);
+    check("kept: the period from Dec 10 holds through Dec 27, Dec 14 included", [H.currentPeriodStart(K, "2026-12-09"), H.currentPeriodStart(K, "2026-12-10"), H.currentPeriodStart(K, "2026-12-14"), H.currentPeriodStart(K, "2026-12-27"), H.currentPeriodStart(K, "2026-12-28")],
+      ["2026-11-30", "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-28"]);
+    check("kept: paychecks before Dec 30 from Dec 10 are just Dec 28's", H.paydaysBetween(K, "2026-12-10", "2026-12-30"), ["2026-12-28"]);
+    check("a move from a day that isn't a payday, or to one that isn't a date, does nothing", [
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-13": "2026-12-10" } })),
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-14": "2026-12-1" } }))
+    ], [null, null]);
+    check("a move that isn't onto a payday, out of order, or later than the payday does nothing", [
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-15": "2026-12-10" } })),
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-14": "2026-11-30" } })),
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-14": "2026-12-16" } })),
+      H.movedPaydays(Object.assign({}, B, { moved: { "2026-12-14": "Dec 10" } })),
+      H.nextPaydayFrom(Object.assign({}, B, { moved: { "2026-12-14": "2026-11-30" } }), "2026-12-01")
+    ], [null, null, null, null, "2026-12-14"]);
+    // Changed since to paydays on the 12th and 14th: Dec 12 now falls between.
+    check("a move the schedule has since outgrown does nothing", H.movedPaydays({ cadence: "semimonthly", anchor_date: "2026-01-01", days: [12, 14], moved: { "2026-12-14": "2026-12-10" } }), null);
+    check("one it still fits keeps working", H.movedPaydays({ cadence: "weekly", anchor_date: "2026-12-07", moved: { "2026-12-14": "2026-12-10" } }), { "2026-12-14": "2026-12-10" });
+
+    // A kept monthly period can run past 35 days: Enter Paycheck takes the
+    // schedule's own payday that far out, but not a typed one.
+    check("a payday 38 days out is refused, unless it's allowed 62", [!!H.validateNextPayday("2027-02-28", "2027-01-21"), H.validateNextPayday("2027-02-28", "2027-01-21", 62), !!H.validateNextPayday("2027-03-25", "2027-01-21", 62)], [true, null, true]);
+    {
+      const RealDateV = Date;
+      const nowV = new RealDateV("2027-01-21T12:00:00").getTime();
+      global.Date = class extends RealDateV {
+        constructor(...a) { if (a.length === 0) super(nowV); else super(...a); }
+        static now() { return nowV; }
+      };
+      try {
+        const open = (typed) => {
+          const sent = [];
+          SettingStub.buttons = []; SettingStub.texts = [];
+          const m = new H.PaycheckModal({}, (v) => sent.push(v.nextPaydayStr), { scheduledNextPayday: "2027-02-28", checkingBalance: 100, scheduleLabel: "monthly" });
+          m.contentEl = el();
+          m.close = () => {};
+          m.onOpen();
+          if (typed) SettingStub.lastChange(typed);
+          SettingStub.buttons.find((b) => b.label === "Calculate").cb();
+          return sent;
+        };
+        check("Enter Paycheck takes the schedule's payday 38 days out", open(null), ["2027-02-28"]);
+        check("but a payday typed 39 days out is still taken for a typo", open("2027-03-01"), []);
+      } finally {
+        global.Date = RealDateV;
+      }
+    }
 
     // The question itself.
     const RealDateQ = Date;
@@ -553,7 +602,9 @@ console.log("\n7. The setting");
       [F.transactions]: [spend("s1", "2026-12-05", 100), spend("s2", "2026-12-10", 50), early]
     }, extra);
     const entry = { paycheckAmount: 1700, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-12-14" };
-    const period = (p) => [p.lastPaycheckInputs.periodStartStr, p.lastPaycheckInputs.nextPaydayStr, !!p.lastPaycheckInputs.offCycle];
+    const period = (p) => [p.lastPaycheckInputs.periodStartStr, p.lastPaycheckInputs.nextPaydayStr];
+    const saved = (app) => read(app, F.settings).paySchedule;
+    const KEPT = Object.assign({}, B, { moved: { "2026-12-14": "2026-12-10" } });
     try {
       // Closing the question enters nothing.
       pin("2026-12-11");
@@ -563,13 +614,13 @@ console.log("\n7. The setting");
       await p.loadActivePeriod();
       await enterPaycheck(p, Object.assign({ deposit: early }, entry), null);
       check("asked once, about the deposit's day", questions.map((q) => q.payDate), ["2026-12-10"]);
-      check("closed, nothing is saved, filed or offered", [JSON.stringify(app._store) === before, period(p), offers.length], [true, ["2026-11-30", "2026-12-14", false], 0]);
+      check("closed, nothing is saved, filed or offered", [JSON.stringify(app._store) === before, period(p), offers.length], [true, ["2026-11-30", "2026-12-14"], 0]);
 
       // Keep.
       questions.length = 0;
       await enterPaycheck(p, Object.assign({ deposit: early }, entry), "keep");
-      check("keep: the new period starts the day it came and ends on the schedule's payday after", period(p), ["2026-12-10", "2026-12-28", true]);
-      check("keep: the schedule is as it was", [p.settings.paySchedule, read(app, F.settings).paySchedule], [B, B]);
+      check("keep: the new period starts the day it came and ends on the schedule's payday after", period(p), ["2026-12-10", "2026-12-28"]);
+      check("keep: the schedule is as it was, with Dec 14's payday recorded as paid Dec 10", [p.settings.paySchedule, saved(app)], [KEPT, KEPT]);
       check("keep: both paychecks stay on record", read(app, F.paycheckHistory).map((h) => [h.date, h.amount, h.nextPaydayStr]),
         [["2026-11-30", 1600, "2026-12-14"], ["2026-12-10", 1700, "2026-12-28"]]);
       check("keep: the deposit is filed as Paycheck", read(app, F.transactions).find((t) => t.id === "dep").resolved_category, "Paycheck");
@@ -579,7 +630,9 @@ console.log("\n7. The setting");
       offers.length = 0;
       pin("2026-12-12");
       await p.recalculate();
-      check("keep: a recalculation leaves it where it is", period(p), ["2026-12-10", "2026-12-28", true]);
+      check("keep: a recalculation leaves it where it is", period(p), ["2026-12-10", "2026-12-28"]);
+      check("keep: goals count one paycheck before Dec 30, not the Dec 14 one already paid",
+        await p.goalPaychecksMap([{ id: "t", name: "Trip", target_amount: 1000, saved_amount: 0, target_date: "2026-12-30" }], "2026-12-10", read(app, F.transactions)), { t: 1 });
       {
         let opened = null;
         const realOpen = H.PaycheckModal.prototype.open;
@@ -589,23 +642,26 @@ console.log("\n7. The setting");
       }
       pin("2026-12-14");
       await p.recalculate();
-      p = makePlugin(app, B);
+      p = makePlugin(app, saved(app));
       await p.loadActivePeriod();
       await p.recalculate();
-      check("keep: on the schedule's payday inside it, a recalculation and a reload leave it too", [period(p), offers.length], [["2026-12-10", "2026-12-28", true], 0]);
-      pin("2026-12-15");
-      const reopened = await enterPaycheck(p, Object.assign({}, entry, { paycheckAmount: 1750, nextPaydayStr: "2026-12-28" }), "reset");
-      check("keep: entering its paycheck again isn't asked, and fills in its own end", [questions.length, reopened.prefill.scheduledNextPayday], [1, "2026-12-28"]);
-      check("keep: it corrects that period, keeping its start", [period(p), offers.length], [["2026-12-10", "2026-12-28", true], 0]);
+      check("keep: on the payday it beat, a recalculation and a reload leave it too", [period(p), offers.length], [["2026-12-10", "2026-12-28"], 0]);
+      // Past halfway: its deposit is still there to pick, and picked, it isn't asked.
+      pin("2026-12-21");
+      const own = read(app, F.transactions).find((t) => t.id === "dep");
+      const reopened = await enterPaycheck(p, Object.assign({}, entry, { paycheckAmount: 1750, nextPaydayStr: "2026-12-28", deposit: own }), "reset");
+      check("keep: past halfway, its own deposit is listed, and Enter Paycheck fills in its end",
+        [reopened.prefill.recentDeposits.map((t) => t.id).includes("dep"), reopened.prefill.scheduledNextPayday], [true, "2026-12-28"]);
+      check("keep: entering its paycheck again with its deposit isn't asked, and corrects that period", [questions.length, period(p), offers.length], [1, ["2026-12-10", "2026-12-28"], 0]);
       check("keep: and replaces its line", read(app, F.paycheckHistory).map((h) => [h.date, h.amount]), [["2026-11-30", 1600], ["2026-12-10", 1750]]);
       pin("2026-12-28");
-      p = makePlugin(app, B);
+      p = makePlugin(app, saved(app));
       await p.loadActivePeriod();
       await p.recalculate();
       await settle();
       // The $50 spent on Dec 10 is the new period's, not the old one's: counted once.
       check("keep: on Dec 28 it rolls to the schedule, and its own leftover is offered, counting the Dec 10 spending",
-        [period(p), offers], [["2026-12-28", "2027-01-11", false], ["2026-12-10→2026-12-28 $250"]]);
+        [period(p), offers], [["2026-12-28", "2027-01-11"], ["2026-12-10→2026-12-28 $250"]]);
 
       // Reset.
       offers.length = 0;
@@ -617,7 +673,7 @@ console.log("\n7. The setting");
       await enterPaycheck(p, Object.assign({ deposit: early }, entry), "reset");
       const moved = { cadence: "biweekly", anchor_date: "2026-12-10" };
       check("reset: the schedule counts from the day it came, and is saved", [p.settings.paySchedule, read(app, F.settings).paySchedule], [moved, moved]);
-      check("reset: the new period runs to the reset schedule's next payday", period(p), ["2026-12-10", "2026-12-24", false]);
+      check("reset: the new period runs to the reset schedule's next payday", period(p), ["2026-12-10", "2026-12-24"]);
       check("reset: both paychecks stay on record", read(app, F.paycheckHistory).map((h) => h.date), ["2026-11-30", "2026-12-10"]);
       check("reset: the cut-short period's leftover is offered once", offers, ["2026-11-30→2026-12-10 $200"]);
       offers.length = 0;
@@ -625,13 +681,13 @@ console.log("\n7. The setting");
       p = makePlugin(app, read(app, F.settings).paySchedule);
       await p.loadActivePeriod();
       await p.recalculate();
-      check("reset: a reload and a recalculation leave it", [period(p), offers.length], [["2026-12-10", "2026-12-24", false], 0]);
+      check("reset: a reload and a recalculation leave it", [period(p), offers.length], [["2026-12-10", "2026-12-24"], 0]);
       pin("2026-12-24");
       p = makePlugin(app, read(app, F.settings).paySchedule);
       await p.loadActivePeriod();
       await p.recalculate();
       await settle();
-      check("reset: it rolls on its own payday", [period(p), offers], [["2026-12-24", "2027-01-07", false], ["2026-12-10→2026-12-24 $250"]]);
+      check("reset: it rolls on its own payday", [period(p), offers], [["2026-12-24", "2027-01-07"], ["2026-12-10→2026-12-24 $250"]]);
 
       // Paid early with the schedule only found from your paychecks: kept, it's saved.
       offers.length = 0;
@@ -642,12 +698,12 @@ console.log("\n7. The setting");
       p = makePlugin(app, null);
       await p.loadActivePeriod();
       await enterPaycheck(p, Object.assign({ deposit: early }, entry), "keep");
-      check("found from your paychecks and kept: saved as it was found", read(app, F.settings).paySchedule, B);
+      check("found from your paychecks and kept: saved as it was found, with the move", saved(app), KEPT);
       pin("2026-12-12");
       p = makePlugin(app, read(app, F.settings).paySchedule);
       await p.loadActivePeriod();
       await p.recalculate();
-      check("and the period stays, though the early deposit is now a Paycheck", period(p), ["2026-12-10", "2026-12-28", true]);
+      check("and the period stays, though the early deposit is now a Paycheck", period(p), ["2026-12-10", "2026-12-28"]);
 
       // Not asked: this period's paycheck again, early in it.
       questions.length = 0;
@@ -658,7 +714,44 @@ console.log("\n7. The setting");
       await p.loadActivePeriod();
       await enterPaycheck(p, entry, "keep");
       check("this period's paycheck entered again, early in it: not asked, same period, no sweep",
-        [questions.length, period(p), offers.length, read(app, F.paycheckHistory).length], [0, ["2026-11-30", "2026-12-14", false], 0, 1]);
+        [questions.length, period(p), offers.length, read(app, F.paycheckHistory).length], [0, ["2026-11-30", "2026-12-14"], 0, 1]);
+
+      // Kept, then the schedule changed in Settings to count from Dec 10: the
+      // Dec 24 paycheck on the new payday starts a period of its own.
+      questions.length = 0;
+      offers.length = 0;
+      pin("2026-12-11");
+      app = makeApp(vault());
+      p = makePlugin(app, B);
+      await p.loadActivePeriod();
+      await enterPaycheck(p, Object.assign({ deposit: early }, entry), "keep");
+      offers.length = 0;
+      questions.length = 0;
+      p.settings.paySchedule = Object.assign({}, p.settings.paySchedule, { anchor_date: "2026-12-10" });
+      pin("2026-12-18");
+      await p.recalculate();
+      check("kept, then the schedule changed to match: the period stays", period(p), ["2026-12-10", "2026-12-28"]);
+      pin("2026-12-24");
+      const dec24 = { id: "dep24", date: "2026-12-24", amount: 1650, account_id: "Checking", resolved_category: "Uncategorized", merchant_raw: "ACME PAYROLL" };
+      await enterPaycheck(p, Object.assign({}, entry, { paycheckAmount: 1650, nextPaydayStr: "2027-01-07", deposit: dec24 }), "keep");
+      check("and the paycheck on the new payday starts its own period, with its own line", [questions.length, period(p), read(app, F.paycheckHistory).map((h) => h.date)],
+        [0, ["2026-12-24", "2027-01-07"], ["2026-11-30", "2026-12-10", "2026-12-24"]]);
+
+      // A period that rolled on by itself, after a sync: its late paycheck isn't asked about.
+      questions.length = 0;
+      offers.length = 0;
+      pin("2026-12-01");
+      app = makeApp(vault({ [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: "2026-11-16", nextPaydayStr: "2026-11-30", enteredOn: "2026-11-16" }, savedAt: "2026-11-16" }, [F.transactions]: [] }));
+      p = makePlugin(app, B);
+      await p.loadActivePeriod();
+      app._store[F.accounts] = JSON.stringify([{ id: "Checking", type: "checking", current_balance: 2100, balance_updated_at: "2026-12-08T09:00:00Z", balance_source: "simplefin" }]);
+      pin("2026-12-09");
+      await p.recalculate();
+      await settle();
+      offers.length = 0;
+      await enterPaycheck(p, entry, "keep");
+      check("rolled on, then synced: its paycheck entered late isn't asked about, and fills that period", [questions.length, period(p), read(app, F.paycheckHistory).map((h) => h.date)],
+        [0, ["2026-11-30", "2026-12-14"], ["2026-11-30"]]);
     } finally {
       global.Date = RealDate;
       H.BufferSweepModal.prototype.open = realSweepOpen;

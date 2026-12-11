@@ -4006,7 +4006,7 @@ function payCadenceLabel(schedule) {
   }
   return spec.label.toLowerCase();
 }
-function nextPaydayFrom(schedule, fromDateStr) {
+function baseNextPayday(schedule, fromDateStr) {
   if (!schedule || !schedule.anchor_date || !schedule.cadence) return null;
   const spec = PAY_CADENCES[schedule.cadence];
   if (!spec) return null;
@@ -4055,8 +4055,8 @@ function resetPaySchedule(schedule, payDate) {
   out.days = moved.sort((a, b) => a - b);
   return out;
 }
-function currentPeriodStart(schedule, onDateStr) {
-  const next = nextPaydayFrom(schedule, onDateStr);
+function baseCurrentStart(schedule, onDateStr) {
+  const next = baseNextPayday(schedule, onDateStr);
   if (!next) return null;
   const spec = PAY_CADENCES[schedule.cadence];
   if (spec && spec.days) return addDays(next, -spec.days);
@@ -4069,6 +4069,45 @@ function currentPeriodStart(schedule, onDateStr) {
   const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
+}
+function movedPaydays(schedule) {
+  const raw = schedule && schedule.moved;
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  let any = false;
+  Object.keys(raw).forEach((from) => {
+    const to = raw[from];
+    if (!isISODate(from) || !isISODate(to) || !(to < from)) return;
+    if (baseCurrentStart(schedule, from) !== from) return;
+    const before = baseCurrentStart(schedule, addDays(from, -1));
+    if (before && !(to > before)) return;
+    out[from] = to;
+    any = true;
+  });
+  return any ? out : null;
+}
+function isISODate(v) {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+function nextPaydayFrom(schedule, fromDateStr) {
+  let next = baseNextPayday(schedule, fromDateStr);
+  const moved = movedPaydays(schedule);
+  if (!moved) return next;
+  for (let i = 0; next && i < 24; i++) {
+    const to = moved[next];
+    if (!to) return next;
+    if (to > fromDateStr) return to;
+    next = baseNextPayday(schedule, next);
+  }
+  return next;
+}
+function currentPeriodStart(schedule, onDateStr) {
+  const base = baseCurrentStart(schedule, onDateStr);
+  const moved = base && movedPaydays(schedule);
+  if (!moved) return base;
+  const next = baseNextPayday(schedule, onDateStr);
+  if (next && moved[next] && moved[next] <= onDateStr) return moved[next];
+  return moved[base] || base;
 }
 function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
@@ -4118,7 +4157,7 @@ function detectPaySchedule(transactions) {
     days
   };
 }
-function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
+function validateNextPayday(nextPaydayStr, todayStr = todayLocal(), maxDays = 35) {
   if (!nextPaydayStr || !nextPaydayStr.trim()) {
     return "Pick your next expected payday.";
   }
@@ -4138,7 +4177,7 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
   if (diff < 0) {
     return `That payday (${normalized}) is in the past. Enter your NEXT payday, not the last one.`;
   }
-  if (diff > 35) {
+  if (diff > maxDays) {
     return `That payday (${normalized}) is ${diff} days away. A pay period over 35 days is almost certainly a typo — check the year and month.`;
   }
   return null;
@@ -4229,26 +4268,30 @@ function irregularPaycheck({ schedule, running, deposit = null, todayStr = today
   const start = running.periodStartStr || running.todayStr;
   const end = running.nextPaydayStr;
   if (!start || !end || todayStr >= end) return null;
-  const payDate = deposit && isISODateString(deposit.date) && deposit.date <= todayStr ? deposit.date : running.autoRolled ? null : todayStr;
+  const waiting = running.autoRolled || !running.enteredOn;
+  const payDate = deposit && isISODateString(deposit.date) && deposit.date <= todayStr ? deposit.date : waiting ? null : todayStr;
   if (!payDate) return null;
   if (currentPeriodStart(schedule, payDate) === payDate) return null;
   if (daysBetween(start, payDate) <= daysBetween(payDate, end)) return null;
   const upcoming = nextPaydayFrom(schedule, payDate);
   const reset = resetPaySchedule(schedule, payDate);
   const resetNext = reset && nextPaydayFrom(reset, payDate);
-  const keepNext = upcoming && nextPaydayFrom(schedule, upcoming);
-  if (!resetNext || !keepNext) return null;
-  const kept = Object.assign({}, schedule);
+  if (!upcoming || !resetNext) return null;
+  const moved = {};
+  const since = addDays(payDate, -400);
+  Object.entries(Object.assign({}, schedule.moved, { [upcoming]: payDate })).forEach(([from, to]) => {
+    if (from >= since) moved[from] = to;
+  });
+  const kept = Object.assign({}, schedule, { moved });
   delete kept.inferred;
+  const keepNext = nextPaydayFrom(kept, payDate);
+  if (currentPeriodStart(kept, payDate) !== payDate || !keepNext) return null;
   return {
     payDate,
     upcoming,
     reset: { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] },
-    keep: { schedule: kept, paydays: [keepNext, nextPaydayFrom(schedule, keepNext)] }
+    keep: { schedule: kept, paydays: [keepNext, nextPaydayFrom(kept, keepNext)] }
   };
-}
-function runningOffCycle(inputs, todayStr = todayLocal()) {
-  return !!(inputs && inputs.offCycle && inputs.periodStartStr && inputs.nextPaydayStr && inputs.periodStartStr <= todayStr && todayStr < inputs.nextPaydayStr);
 }
 
 // src/core/palette.js
@@ -7574,7 +7617,7 @@ var PaycheckModal = class extends import_obsidian16.Modal {
     paydaySetting.addText((t) => bindDateInput(t, nextPayday).onChange((v) => nextPayday = v));
     new import_obsidian16.Setting(contentEl).addButton(
       (b) => b.setButtonText("Calculate").setCta().onClick(() => {
-        const error = validateNextPayday(nextPayday);
+        const error = validateNextPayday(nextPayday, todayLocal(), nextPayday === scheduled ? 62 : 35);
         if (error) {
           new import_obsidian16.Notice(error, 6e3);
           return;
@@ -7639,9 +7682,7 @@ var PaycheckCommands = class {
       checkingBalance: checkingAcct ? checkingAcct.current_balance : null,
       recentDeposits: paycheckDepositCandidates(txs, accounts, { schedule, todayStr: today }),
       rules,
-      // A period an early paycheck started ends on the payday after the one
-      // it beat, not the schedule's next.
-      scheduledNextPayday: runningOffCycle(this.lastPaycheckInputs, today) ? this.lastPaycheckInputs.nextPaydayStr : schedule ? nextPaydayFrom(schedule, today) : null,
+      scheduledNextPayday: schedule ? nextPaydayFrom(schedule, today) : null,
       scheduleLabel: cadence ? `${payCadenceLabel(schedule)}${schedule.inferred ? ", detected from your paychecks" : ""}` : ""
     };
     new PaycheckModal(
@@ -7666,36 +7707,28 @@ var PaycheckCommands = class {
     const ledger = deposit && await this.labelPaycheckDeposit(deposit) || txs;
     const closingPeriod = this.lastPaycheckInputs;
     let periodStartStr;
-    let offCycle = false;
     if (early) {
       const picked = choice === "reset" ? early.reset : early.keep;
       this.settings.paySchedule = picked.schedule;
       await writeJSON(this.app, FILES.settings, this.settings);
       periodStartStr = early.payDate;
       nextPaydayStr = picked.paydays[0];
-      offCycle = choice !== "reset";
-    } else if (runningOffCycle(closingPeriod, todayLocal())) {
-      periodStartStr = closingPeriod.periodStartStr;
-      offCycle = true;
     } else {
       const sched = resolvePaySchedule(this.settings, ledger);
       periodStartStr = sched && currentPeriodStart(sched, todayLocal()) || todayLocal();
     }
     const kept = checkingAcct && checkingAcct.current_balance != null && round2(Number(checkingAcct.current_balance)) === round2(Number(checkingBalance));
-    this.lastPaycheckInputs = Object.assign(
-      {
-        paycheckAmount,
-        checkingBalance,
-        alreadyDeposited,
-        nextPaydayStr,
-        periodStartStr,
-        enteredOn: todayLocal(),
-        checkingAccountId: checkingAcct ? checkingAcct.id : null,
-        checkingBalanceAt: kept && checkingAcct.balance_updated_at ? checkingAcct.balance_updated_at : (/* @__PURE__ */ new Date()).toISOString(),
-        checkingBalanceSource: kept ? checkingAcct.balance_source || null : "paycheck"
-      },
-      offCycle ? { offCycle: true } : {}
-    );
+    this.lastPaycheckInputs = {
+      paycheckAmount,
+      checkingBalance,
+      alreadyDeposited,
+      nextPaydayStr,
+      periodStartStr,
+      enteredOn: todayLocal(),
+      checkingAccountId: checkingAcct ? checkingAcct.id : null,
+      checkingBalanceAt: kept && checkingAcct.balance_updated_at ? checkingAcct.balance_updated_at : (/* @__PURE__ */ new Date()).toISOString(),
+      checkingBalanceSource: kept ? checkingAcct.balance_source || null : "paycheck"
+    };
     const history = recordPaycheckEntry(await readJSON(this.app, FILES.paycheckHistory, []), { date: periodStartStr, amount: paycheckAmount, alreadyDeposited, nextPaydayStr });
     await writeJSON(this.app, FILES.paycheckHistory, history);
     await this.activateView();
@@ -10565,7 +10598,7 @@ var Recalculation = class {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    const repaired = this.lastPaycheckInputs.offCycle ? todayStr : repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
@@ -10691,7 +10724,7 @@ var Recalculation = class {
     }
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = saved.inputs.offCycle ? savedStart : repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;

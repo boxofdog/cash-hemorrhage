@@ -2,7 +2,7 @@
 
 import { Modal, Notice, Setting } from "obsidian";
 import { validateNextPayday } from "../../budget/pay-schedule.js";
-import { formatShortDate } from "../../core/dates.js";
+import { formatShortDate, todayLocal } from "../../core/dates.js";
 import { parseMoneyInput } from "../../core/money.js";
 import { displayMerchant } from "../../transactions/categorization.js";
 import { guessMerchantKey } from "../../transactions/merchants.js";
@@ -148,7 +148,8 @@ class PaycheckModal extends Modal {
         .setButtonText("Calculate")
         .setCta()
         .onClick(() => {
-          const error = validateNextPayday(nextPayday);
+          // Your schedule's own payday is never a typo, however far off.
+          const error = validateNextPayday(nextPayday, todayLocal(), nextPayday === scheduled ? 62 : 35);
           if (error) {
             new Notice(error, 6000);
             return; // keep the modal open so the value can be corrected

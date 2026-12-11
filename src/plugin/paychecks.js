@@ -8,7 +8,7 @@ import {
   resolvePaySchedule
 } from "../budget/pay-schedule.js";
 import {
-  findLatestPaycheck, irregularPaycheck, paycheckDepositCandidates, recordPaycheckEntry, runningOffCycle
+  findLatestPaycheck, irregularPaycheck, paycheckDepositCandidates, recordPaycheckEntry
 } from "../budget/paychecks.js";
 import { FILES } from "../core/constants.js";
 import { todayLocal } from "../core/dates.js";
@@ -35,11 +35,7 @@ class PaycheckCommands {
       checkingBalance: checkingAcct ? checkingAcct.current_balance : null,
       recentDeposits: paycheckDepositCandidates(txs, accounts, { schedule, todayStr: today }),
       rules,
-      // A period an early paycheck started ends on the payday after the one
-      // it beat, not the schedule's next.
-      scheduledNextPayday: runningOffCycle(this.lastPaycheckInputs, today)
-        ? this.lastPaycheckInputs.nextPaydayStr
-        : schedule ? nextPaydayFrom(schedule, today) : null,
+      scheduledNextPayday: schedule ? nextPaydayFrom(schedule, today) : null,
       scheduleLabel: cadence ? `${payCadenceLabel(schedule)}${schedule.inferred ? ", detected from your paychecks" : ""}` : ""
     };
 
@@ -72,20 +68,14 @@ class PaycheckCommands {
     // is the sweep candidate, and it's unreachable once this is overwritten.
     const closingPeriod = this.lastPaycheckInputs;
     let periodStartStr;
-    let offCycle = false;
     if (early) {
+      // Either answer's schedule has that day as a payday, so from here on it
+      // agrees with the period.
       const picked = choice === "reset" ? early.reset : early.keep;
       this.settings.paySchedule = picked.schedule;
       await writeJSON(this.app, FILES.settings, this.settings);
       periodStartStr = early.payDate;
       nextPaydayStr = picked.paydays[0];
-      // Kept, the schedule's paydays fall inside this period, and it mustn't
-      // be cut or put back at one of them.
-      offCycle = choice !== "reset";
-    } else if (runningOffCycle(closingPeriod, todayLocal())) {
-      // That period's paycheck entered again: it keeps its start.
-      periodStartStr = closingPeriod.periodStartStr;
-      offCycle = true;
     } else {
       // The period runs payday → payday, not entry-date → payday. Using the
       // day the paycheck happened to be entered orphans everything that
@@ -97,20 +87,17 @@ class PaycheckCommands {
     // the account's own stamp; typed over, it's newer than that, until the
     // next sync or balance update is newer still.
     const kept = checkingAcct && checkingAcct.current_balance != null && round2(Number(checkingAcct.current_balance)) === round2(Number(checkingBalance));
-    this.lastPaycheckInputs = Object.assign(
-      {
-        paycheckAmount,
-        checkingBalance,
-        alreadyDeposited,
-        nextPaydayStr,
-        periodStartStr,
-        enteredOn: todayLocal(),
-        checkingAccountId: checkingAcct ? checkingAcct.id : null,
-        checkingBalanceAt: kept && checkingAcct.balance_updated_at ? checkingAcct.balance_updated_at : new Date().toISOString(),
-        checkingBalanceSource: kept ? checkingAcct.balance_source || null : "paycheck"
-      },
-      offCycle ? { offCycle: true } : {}
-    );
+    this.lastPaycheckInputs = {
+      paycheckAmount,
+      checkingBalance,
+      alreadyDeposited,
+      nextPaydayStr,
+      periodStartStr,
+      enteredOn: todayLocal(),
+      checkingAccountId: checkingAcct ? checkingAcct.id : null,
+      checkingBalanceAt: kept && checkingAcct.balance_updated_at ? checkingAcct.balance_updated_at : new Date().toISOString(),
+      checkingBalanceSource: kept ? checkingAcct.balance_source || null : "paycheck"
+    };
 
     // A period's paycheck entered again replaces its line, not adds a copy.
     const history = recordPaycheckEntry(await readJSON(this.app, FILES.paycheckHistory, []), { date: periodStartStr, amount: paycheckAmount, alreadyDeposited, nextPaydayStr });

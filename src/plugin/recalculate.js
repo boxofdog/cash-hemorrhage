@@ -52,9 +52,7 @@ class Recalculation {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    // A period an early paycheck started, with the schedule kept, starts that
-    // day on purpose: "repaired", it would fold back into the one before.
-    const repaired = this.lastPaycheckInputs.offCycle ? todayStr : repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
@@ -230,7 +228,7 @@ class Recalculation {
     // offer its allowance as a sweep, and then again when it really ends.
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = saved.inputs.offCycle ? savedStart : repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
