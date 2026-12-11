@@ -127,23 +127,15 @@ is how a pay period should behave when you deviate from your schedule.
 Answer that first, then fix these together. Never move records to follow a
 repaired start.
 
-- **A period that closes before its recorded end.** This happens with a
-  paycheck entered before its payday (the deposit lands early, pay arrives the
-  Friday before a weekend payday), with being paid on a payday you'd typed as
-  skipped, or with the next paycheck after a change of schedule.
-  - What's offered: the period's whole allowance minus what's been spent so
-    far. That includes days not yet lived, fully so in auto mode, so it can
-    over-suggest. You see and can edit the amount before anything moves.
-  - Example: entering the paycheck the day before payday and again on payday
-    offers about $733 in auto mode against a real $415. The old code offered
-    $535 and lost the second, legitimate sweep; the payday fix made that
-    second sweep reachable.
-  - A paycheck entered before its payday is also taken as this period's
-    paycheck entered again, so the previous history line (same date) is
-    overwritten.
-  - Decision: should a period closed early be cut short at the new period's
-    start, with the allowance prorated? Should an early paycheck start the
-    new period on the day it's entered, or on the payday?
+- **A paycheck that comes early** is settled: you're asked (see "Early
+  paychecks" below). A period can still close before its recorded end when
+  you're paid on a payday you'd typed as skipped, or with the next paycheck
+  after a change of schedule.
+  - What's offered then: the period's whole allowance minus what's been spent
+    so far. That includes days not yet lived, fully so in auto mode, so it
+    can over-suggest. You see and can edit the amount before anything moves.
+  - Decision: should a period closed early this way be cut short at the new
+    period's start, as an early paycheck's now is?
 - **A later next payday typed on purpose** (paid the Monday after a weekend
   payday, a skipped check). A recalculation on the schedule's payday inside
   the period cuts it there into a short stub: the allowance is given again,
@@ -167,6 +159,49 @@ repaired start.
 - **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
   passing sinking-fund rows to the allocation, and only because a row it
   expects is missing (the "recalculate leaves them out" mutation).
+
+### Early paychecks: how the question works
+
+Enter Paycheck asks "Irregular paycheck: reset schedule, or keep pay
+periods?" when all of these hold:
+- there's a pay schedule, saved or found from your paychecks;
+- the running period hasn't reached its recorded end;
+- the paycheck came on a day that isn't a payday. Its day is the picked
+  deposit's date, or today without one;
+- that day is past the running period's halfway point. Nearer its start,
+  it's taken as that period's paycheck entered again, as before. A period
+  that rolled on without its paycheck entered is waiting for this one, so
+  without a deposit it isn't asked.
+
+Both answers start the new period on the paycheck's day and save the
+schedule in Settings. The period it cut short ends that day: its leftover
+counts spending up to then, and spending from then on is the new period's.
+- **Reset** re-anchors the schedule on that day. Twice a month, only the
+  payday it came early for moves.
+- **Keep** ends the new period on the schedule's payday after the one it
+  beat, and marks the period `offCycle`. A schedule found from your
+  paychecks is saved as it was found: found again after this paycheck is
+  filed, it would count from this paycheck. While it runs:
+  - the start repair (load and recalculate) leaves it alone;
+  - entering its paycheck again keeps its start and mark;
+  - Enter Paycheck fills in its own end.
+
+  It rolls on its end as usual, and the rolled period isn't marked.
+
+Closing the question enters nothing, and the deposit isn't filed.
+
+Known limits:
+- Entering this period's paycheck again late in the period, with no deposit
+  picked, is asked about. Pick its deposit and it isn't.
+- Enter Paycheck preselects the newest deposit already filed as Paycheck. If
+  no rule files the early deposit, that's the running period's own, and left
+  picked it means "this period's paycheck again": not asked. Pick the new
+  deposit and it is. (Unfiled deposits are never preselected, so a refund
+  isn't filed as pay.)
+- With no saved schedule, if a rule files the early deposit as Paycheck
+  before you enter it, the schedule found from your paychecks already counts
+  from it, so you aren't asked. The running period moves to that day at the
+  next recalculation, as a reset would.
 
 Nobody has asked for the items below; raise them only if relevant.
 

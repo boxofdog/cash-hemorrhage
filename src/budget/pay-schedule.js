@@ -117,6 +117,27 @@ function nextPaydayFrom(schedule, fromDateStr) {
   return null;
 }
 
+// The schedule moved to a paycheck that came on payDate, so paydays count from
+// that day. Twice a month, the payday it came early for moves to that day of
+// the month and the other stays.
+function resetPaySchedule(schedule, payDate) {
+  if (!schedule || !PAY_CADENCES[schedule.cadence] || !payDate) return null;
+  const out = { cadence: schedule.cadence, anchor_date: payDate };
+  if (schedule.cadence !== "semimonthly") return out;
+  const upcoming = nextPaydayFrom(schedule, payDate);
+  if (!upcoming) return null;
+  const [y, m, d] = upcoming.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const days = semimonthlyDays(schedule);
+  const i = days.findIndex((x) => Math.min(x, last) === d);
+  if (i < 0) return null;
+  const moved = days.slice();
+  moved[i] = Number(payDate.slice(8, 10));
+  if (moved[0] === moved[1]) return null;
+  out.days = moved.sort((a, b) => a - b);
+  return out;
+}
+
 // The payday on or before a date — i.e. when the current period began.
 function currentPeriodStart(schedule, onDateStr) {
   const next = nextPaydayFrom(schedule, onDateStr);
@@ -243,6 +264,6 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
 
 export {
   currentPeriodStart, dayOrdinal, detectPaySchedule, nextPaydayFrom, PAY_CADENCES, payCadenceLabel,
-  paydaysBetween, repairedPeriodStart, resolvePaySchedule, semimonthlyDays, semimonthlyPaydaysAround,
-  validateNextPayday
+  paydaysBetween, repairedPeriodStart, resetPaySchedule, resolvePaySchedule, semimonthlyDays,
+  semimonthlyPaydaysAround, validateNextPayday
 };

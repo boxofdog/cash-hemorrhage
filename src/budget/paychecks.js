@@ -1,6 +1,6 @@
 // Paychecks you entered and deposits that look like pay.
 
-import { currentPeriodStart, paydaysBetween } from "./pay-schedule.js";
+import { currentPeriodStart, nextPaydayFrom, paydaysBetween, resetPaySchedule } from "./pay-schedule.js";
 import { addDays, daysBetween, isISODateString, todayLocal, toLocalISO } from "../core/dates.js";
 import { round2 } from "../core/money.js";
 import { PER_MONTH } from "../export/coverage.js";
@@ -128,7 +128,48 @@ function paycheckDepositCandidates(transactions, accounts, { schedule = null, to
     .slice(0, limit);
 }
 
+// A paycheck that came while the period it should end was still running, on a
+// day that isn't a payday: paid early. Returns the two ways to go on, each with
+// its schedule and next two paydays, or null for a regular paycheck or this
+// period's paycheck entered again.
+function irregularPaycheck({ schedule, running, deposit = null, todayStr = todayLocal() }) {
+  if (!schedule || !running) return null;
+  const start = running.periodStartStr || running.todayStr;
+  const end = running.nextPaydayStr;
+  if (!start || !end || todayStr >= end) return null;
+  // The day it came: its deposit's, or else today. A period that rolled on
+  // without its paycheck entered is waiting for this one, so today alone
+  // doesn't make it early.
+  const payDate = deposit && isISODateString(deposit.date) && deposit.date <= todayStr ? deposit.date : running.autoRolled ? null : todayStr;
+  if (!payDate) return null;
+  if (currentPeriodStart(schedule, payDate) === payDate) return null;
+  // Nearer the period's start than its end (or before it), it's that period's
+  // paycheck. It can't be past the end: it's no later than today.
+  if (daysBetween(start, payDate) <= daysBetween(payDate, end)) return null;
+  const upcoming = nextPaydayFrom(schedule, payDate);
+  const reset = resetPaySchedule(schedule, payDate);
+  const resetNext = reset && nextPaydayFrom(reset, payDate);
+  const keepNext = upcoming && nextPaydayFrom(schedule, upcoming);
+  if (!resetNext || !keepNext) return null;
+  // Kept, a schedule found from your paychecks is saved as it is: found again
+  // after this one, it would count from this paycheck instead.
+  const kept = Object.assign({}, schedule);
+  delete kept.inferred;
+  return {
+    payDate,
+    upcoming,
+    reset: { schedule: reset, paydays: [resetNext, nextPaydayFrom(reset, resetNext)] },
+    keep: { schedule: kept, paydays: [keepNext, nextPaydayFrom(schedule, keepNext)] }
+  };
+}
+
+// A period an early paycheck started with the schedule kept, still running.
+// Its start is the day that paycheck came, on purpose.
+function runningOffCycle(inputs, todayStr = todayLocal()) {
+  return !!(inputs && inputs.offCycle && inputs.periodStartStr && inputs.nextPaydayStr && inputs.periodStartStr <= todayStr && todayStr < inputs.nextPaydayStr);
+}
+
 export {
-  extraPaycheckMonths, findLatestPaycheck, mergedPaychecks, PAYCHECK_AVERAGE_COUNT,
-  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry
+  extraPaycheckMonths, findLatestPaycheck, irregularPaycheck, mergedPaychecks, PAYCHECK_AVERAGE_COUNT,
+  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry, runningOffCycle
 };

@@ -253,7 +253,7 @@ The map was checked before anything was written:
   - **It found one bug that predates the refactor**, present in the old file
     and the new code alike. A monthly payday on the 29th–31st gave the wrong
     period start. It was left alone in the refactor, then fixed separately
-    afterwards, at the user's go-ahead (1.32.1 changelog,
+    afterwards, at the user's go-ahead (1.33.0 changelog,
     `tests/test-pay-days.js` sections 8–9).
 - **Final count.** With a browser, 3,582 checks pass against `src/` and the
   same against the built `main.js`: the pre-refactor 3,501 plus 81 new build

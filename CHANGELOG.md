@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.32.1 (unreleased)
+## 1.33.0 (unreleased)
+
+### Added
+
+- **A paycheck that comes early asks what to do.** Enter one before its
+  payday (the deposit landed the Friday before, say) and you choose: reset
+  your pay schedule to that day, or keep your pay periods as they are. Each
+  choice shows your next two paydays. Either way:
+  - the new pay period starts the day the paycheck came;
+  - the period it cut short ends there, and its leftover is offered as usual;
+  - both paychecks stay on record;
+  - your pay schedule is saved in Settings.
+
+  Close the question to enter nothing.
 
 ### Fixed
 

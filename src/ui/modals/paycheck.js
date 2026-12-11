@@ -1,7 +1,8 @@
-// Entering a paycheck.
+// Entering a paycheck, and what to do when one comes early.
 
 import { Modal, Notice, Setting } from "obsidian";
 import { validateNextPayday } from "../../budget/pay-schedule.js";
+import { formatShortDate } from "../../core/dates.js";
 import { parseMoneyInput } from "../../core/money.js";
 import { displayMerchant } from "../../transactions/categorization.js";
 import { guessMerchantKey } from "../../transactions/merchants.js";
@@ -173,4 +174,34 @@ class PaycheckModal extends Modal {
   }
 }
 
-export { PaycheckModal };
+// Asked when a paycheck comes before its payday: move your pay schedule to that
+// day, or keep the paydays you have. Each answer shows the paydays it leads to.
+// Closing it enters nothing.
+class IrregularPaycheckModal extends Modal {
+  constructor(app, choices, onChoose) {
+    super(app);
+    this.choices = choices;
+    this.onChoose = onChoose;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    const { payDate, upcoming, reset, keep } = this.choices;
+    contentEl.createEl("h2", { text: "Irregular paycheck" });
+    contentEl.createEl("p", { text: `Paid ${formatShortDate(payDate)}, before your ${formatShortDate(upcoming)} payday.`, cls: "budget-muted" });
+    [["reset", reset, "Reset schedule"], ["keep", keep, "Keep pay periods"]].forEach(([key, choice, label]) =>
+      new Setting(contentEl)
+        .setName(`Next paydays ${choice.paydays.filter(Boolean).map(formatShortDate).join(" and ")}`)
+        .addButton((b) =>
+          b.setButtonText(label).onClick(() => {
+            this.close();
+            this.onChoose(key);
+          })
+        )
+    );
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+}
+
+export { IrregularPaycheckModal, PaycheckModal };
