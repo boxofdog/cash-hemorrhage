@@ -196,6 +196,172 @@ console.log("\n7. The setting");
     }
   }
 
+  // =========================================================================
+  console.log("\n10. Repairing a saved start: when, and when not");
+  {
+    const R = (sched, saved, next, today) => H.repairedPeriodStart(sched, saved, next, today);
+    const M31 = { cadence: "monthly", anchor_date: "2026-01-31" };
+    const B = { cadence: "biweekly", anchor_date: "2026-04-03" };
+    check("a start saved by the old arithmetic is put right", R(M31, "2026-03-03", "2026-03-31", "2026-03-10"), "2026-02-28");
+    check("a right one stays", R(M31, "2026-02-28", "2026-03-31", "2026-03-10"), "2026-02-28");
+    check("an entry-date start is moved back to payday", R(B, "2026-03-25", "2026-04-03", "2026-03-27"), "2026-03-20");
+    check("no schedule: the saved start stands", R(null, "2026-03-25", "2026-04-03", "2026-03-27"), "2026-03-25");
+    // On payday the schedule's start is today, the next period's: taking it
+    // would empty the period that's ending, and its sweep with it.
+    check("on payday the ending period keeps its start", [R(B, "2026-03-20", "2026-04-17", "2026-04-17"), R(M31, "2026-03-31", "2026-04-30", "2026-04-30")], ["2026-03-20", "2026-03-31"]);
+  }
+
+  // =========================================================================
+  console.log("\n11. Upgrading with a start the old arithmetic saved, and staying open across payday");
+  {
+    const RealDate = Date;
+    const pin = (iso) => {
+      const now = new RealDate(`${iso}T12:00:00`).getTime();
+      global.Date = class extends RealDate {
+        constructor(...a) { if (a.length === 0) super(now); else super(...a); }
+        static now() { return now; }
+      };
+    };
+    const F = H.FILES;
+    const makeApp = (files) => {
+      const store = {};
+      Object.entries(files).forEach(([k, v]) => (store[k] = JSON.stringify(v)));
+      return {
+        _store: store,
+        vault: { adapter: { exists: async (p) => p in store, read: async (p) => store[p], write: async (p, d) => { store[p] = d; }, mkdir: async () => {}, list: async () => ({ files: [], folders: [] }) }, getFiles: () => [] },
+        secretStorage: { getSecret: () => null, setSecret: () => {} },
+        workspace: { _leaves: [], getLeavesOfType() { return this._leaves; } }
+      };
+    };
+    const read = (app, f) => (f in app._store ? JSON.parse(app._store[f]) : undefined);
+    const makePlugin = (app, paySchedule, extra = {}) => {
+      const p = Object.create(H.__PluginClass.prototype);
+      Object.assign(p, { app, manifest: { id: "budget-tracker" }, syncing: false, openSettings() {}, activateView: async () => {},
+        settings: Object.assign({}, H.DEFAULT_SETTINGS, { paySchedule, bufferMode: "manual", manualBuffer: 300 }, extra) });
+      return p;
+    };
+    // Every sweep offered is recorded and accepted in full.
+    const offers = [];
+    const pending = [];
+    const realSweepOpen = H.BufferSweepModal.prototype.open;
+    H.BufferSweepModal.prototype.open = function () {
+      offers.push(`${this.periodStart}→${this.periodEnd} $${this.remaining}`);
+      const plan = this.plan ? this.plan(this.remaining) : null;
+      const cb = this.onSubmit || this.onDone || this.cb;
+      if (typeof cb === "function") pending.push(cb({ action: "sweep", breakdown: plan && plan.breakdown ? plan.breakdown : [], amount: this.remaining }));
+    };
+    const settle = async () => { while (pending.length) await pending.shift(); };
+    const enterPaycheck = async (p, submit) => {
+      let opened = null;
+      const realOpen = H.PaycheckModal.prototype.open;
+      H.PaycheckModal.prototype.open = function () { opened = this; };
+      try { await p.promptEnterPaycheck(); } finally { H.PaycheckModal.prototype.open = realOpen; }
+      await opened.onSubmit(submit);
+      await settle();
+    };
+    const M31 = { cadence: "monthly", anchor_date: "2026-01-31" };
+    // What the old code left on Feb 28's payday: "Mar 31 minus a month" = Mar 3.
+    const oldVault = () => ({
+      [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+      [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: "2026-03-03", nextPaydayStr: "2026-03-31",
+        bufferAllocation: { amount: 300, mode: "manual", manualBuffer: 300, capturedAt: "2026-02-28", capturedFor: "2026-03-03", detail: [], daysLeft: 28 } }, savedAt: "2026-03-03" },
+      [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+      [F.paycheckHistory]: [{ date: "2026-03-03", amount: 1600, alreadyDeposited: true, nextPaydayStr: "2026-03-31" }],
+      [F.transactions]: []
+    });
+    try {
+      // Loading alone puts the start right, before any recalculation.
+      pin("2026-03-10");
+      let app = makeApp(oldVault());
+      let p = makePlugin(app, M31);
+      await p.loadActivePeriod();
+      check("loading the period puts its saved start right", p.lastPaycheckInputs.periodStartStr, "2026-02-28");
+
+      // Enter Paycheck from the command palette, before the dashboard has run:
+      // the running period isn't mistaken for a closed one.
+      await enterPaycheck(p, { paycheckAmount: 1650, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-03-31" });
+      check("re-entering this period's paycheck offers no sweep", offers.length, 0);
+      check("and replaces its history line instead of adding a second", read(app, F.paycheckHistory).map((h) => [h.date, h.amount]), [["2026-02-28", 1650]]);
+
+      // The period ends on Mar 31: one sweep, for the whole period.
+      pin("2026-03-31");
+      p = makePlugin(app, M31);
+      await p.loadActivePeriod();
+      await p.recalculate();
+      await settle();
+      check("when it ends, its allowance is offered once", offers, ["2026-02-28→2026-03-31 $300"]);
+      check("and the goal gets it once", read(app, F.savingsGoals)[0].saved_amount, 300);
+
+      // A schedule changed in Settings mid-period moves the start at the next
+      // recalculation, with no reload.
+      pin("2026-04-10");
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: "2026-04-03", nextPaydayStr: "2026-04-17" }, savedAt: "2026-04-03" },
+        [F.transactions]: []
+      });
+      p = makePlugin(app, { cadence: "biweekly", anchor_date: "2026-04-03" });
+      await p.loadActivePeriod();
+      p.settings.paySchedule = { cadence: "semimonthly", anchor_date: "2026-04-01", days: [1, 15] };
+      await p.recalculate();
+      check("a schedule changed mid-period moves the start at the next recalculation", p.lastPaycheckInputs.periodStartStr, "2026-04-01");
+
+      // Open overnight into payday, then a sync or an edit recalculates: the
+      // ending period keeps its start and allowance, and Enter Paycheck then
+      // offers its sweep. (Every schedule did lose it this way.)
+      for (const [label, sched, start, payday, next] of [
+        ["biweekly", { cadence: "biweekly", anchor_date: "2026-04-03" }, "2026-04-03", "2026-04-17", "2026-05-01"],
+        ["paid on the 31st", M31, "2026-03-31", "2026-04-30", "2026-05-31"]
+      ]) {
+        offers.length = 0;
+        pin(H.addDays(payday, -1));
+        app = makeApp({
+          [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+          [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: start, nextPaydayStr: payday }, savedAt: start },
+          [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+          [F.transactions]: []
+        });
+        p = makePlugin(app, sched);
+        await p.loadActivePeriod();
+        await p.recalculate();
+        pin(payday);
+        await p.recalculate();
+        check(`${label}: a recalculation on payday keeps the ending period and its allowance`, [p.lastPaycheckInputs.periodStartStr, p.lastResult && p.lastResult.effectiveBuffer], [start, 300]);
+        await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: next });
+        check(`${label}: and Enter Paycheck then offers its sweep`, offers, [`${start}→${payday} $300`]);
+      }
+    } finally {
+      global.Date = RealDate;
+      H.BufferSweepModal.prototype.open = realSweepOpen;
+    }
+  }
+
+  // =========================================================================
+  console.log("\n12. The same in time zones far from here");
+  {
+    // A date taken as UTC instead of local passes in New York but not east of
+    // UTC, so section 8's sweep runs again under other clocks.
+    const { spawnSync } = require("child_process");
+    const script = `
+      const H = require(${JSON.stringify(require("path").join(__dirname, "harness.js"))});
+      let bad = 0, n = 0;
+      for (let day = 28; day <= 31; day++) {
+        const sched = { cadence: "monthly", anchor_date: "2026-01-" + day };
+        for (let d = "2027-12-01"; d <= "2028-04-01"; d = H.addDays(d, 1)) {
+          n++;
+          const s0 = H.currentPeriodStart(sched, d), next = H.nextPaydayFrom(sched, d);
+          const [y, m, dd] = s0.split("-").map(Number);
+          if (!(s0 <= d) || dd !== Math.min(day, new Date(y, m, 0).getDate()) || H.nextPaydayFrom(sched, s0) !== next) bad++;
+        }
+      }
+      process.stdout.write(JSON.stringify([n, bad]));`;
+    for (const tz of ["Pacific/Chatham", "Australia/Sydney", "America/Sao_Paulo"]) {
+      const r = spawnSync(process.execPath, ["-e", script], { encoding: "utf8", env: Object.assign({}, process.env, { TZ: tz }) });
+      const [n, bad] = r.status === 0 ? JSON.parse(r.stdout) : [0, -1];
+      check(`${tz}: every period start right (${n} checked)`, [n > 0, bad], [true, 0]);
+    }
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -3,7 +3,7 @@
 import { runAllocation } from "../budget/allocation.js";
 import { accountLabel, adoptCashBalance, cashAccount } from "../budget/balance-source.js";
 import { bufferAllocationStale, captureBufferAllocation } from "../budget/buffer.js";
-import { currentPeriodStart, nextPaydayFrom, resolvePaySchedule } from "../budget/pay-schedule.js";
+import { currentPeriodStart, nextPaydayFrom, repairedPeriodStart, resolvePaySchedule } from "../budget/pay-schedule.js";
 import { FILES, VIEW_TYPE } from "../core/constants.js";
 import { daysBetween, todayLocal } from "../core/dates.js";
 import { round2 } from "../core/money.js";
@@ -47,16 +47,15 @@ class Recalculation {
 
     // Repair periods stored before the start was derived from the schedule.
     // Without this an existing period keeps its entry-date start forever.
+    // (loadActivePeriod does the same, so no command sees a stale start.)
     const schedForStart = resolvePaySchedule(
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    if (schedForStart) {
-      const trueStart = currentPeriodStart(schedForStart, todayLocal());
-      if (trueStart && trueStart !== todayStr && trueStart <= todayLocal()) {
-        todayStr = trueStart;
-        this.lastPaycheckInputs.periodStartStr = trueStart;
-      }
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    if (repaired !== todayStr) {
+      todayStr = repaired;
+      this.lastPaycheckInputs.periodStartStr = repaired;
     }
 
     const fixedExpenses = await readJSON(this.app, FILES.fixedExpenses, []);
@@ -222,7 +221,15 @@ class Recalculation {
       return false;
     }
 
-    this.lastPaycheckInputs = saved.inputs;
+    // A period that hasn't ended gets the same start repair recalculate makes,
+    // before anything can read it. Enter Paycheck compares the saved start
+    // with the schedule's to tell whether a period is closing, so a stale one
+    // (from older date arithmetic) would make a running period look closed and
+    // offer its allowance as a sweep, and then again when it really ends.
+    const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
+    const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
   }

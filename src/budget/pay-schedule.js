@@ -138,6 +138,20 @@ function currentPeriodStart(schedule, onDateStr) {
   return toLocalISO(prev);
 }
 
+// The start a saved pay period should have: the schedule's, when that differs
+// from the saved one, has already come, and still falls inside the saved
+// period. On payday itself the schedule's start is the next period's, and
+// taking it would empty the period that's ending (its allowance and its sweep
+// with it): ending it is for Enter Paycheck or the next load. A start saved
+// before it was derived from the schedule, or by older date arithmetic, is put
+// right this way.
+function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
+  const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
+  if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
+  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  return trueStart;
+}
+
 // Guesses a schedule from paycheck-categorized deposits, so the setting can be
 // filled in with one click instead of by hand.
 // The schedule to use: the saved setting when it's complete, otherwise one
@@ -229,6 +243,6 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
 
 export {
   currentPeriodStart, dayOrdinal, detectPaySchedule, nextPaydayFrom, PAY_CADENCES, payCadenceLabel,
-  paydaysBetween, resolvePaySchedule, semimonthlyDays, semimonthlyPaydaysAround,
+  paydaysBetween, repairedPeriodStart, resolvePaySchedule, semimonthlyDays, semimonthlyPaydaysAround,
   validateNextPayday
 };

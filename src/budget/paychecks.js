@@ -15,7 +15,11 @@ const PAYCHECK_AVERAGE_COUNT = 6;
 // Records what was entered in Enter Paycheck. Entering a period's paycheck again
 // replaces its line instead of adding another for the same day.
 function recordPaycheckEntry(history, entry) {
-  const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));
+  // The same period is the same date, or the same next payday: a period whose
+  // start moved (older date arithmetic got some wrong) still ends on the same
+  // payday, and its line is replaced rather than joined by a second one.
+  const samePeriod = (p) => p.date === entry.date || (!!entry.nextPaydayStr && p.nextPaydayStr === entry.nextPaydayStr);
+  const kept = (history || []).filter((p) => !(p && entry && samePeriod(p)));
   kept.push(entry);
   return kept;
 }

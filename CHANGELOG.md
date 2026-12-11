@@ -7,7 +7,11 @@
 - **Paid monthly on the 29th, 30th or 31st? Your pay period now starts on
   payday.** It could start a day or three off, even the day after payday, so
   a bill due in those days could drop out of what's due this period. An
-  existing period corrects itself the next time the dashboard updates.
+  existing period corrects itself when the plugin next loads.
+- **Obsidian left open into payday keeps the period that's ending.** A sync or
+  edit on payday used to cut it short: the leftover allowance was never
+  offered to your goals, and an automatic allowance dropped to $0. Now the
+  period stays until you enter your paycheck, and its leftover is offered.
 
 ### Changed
 

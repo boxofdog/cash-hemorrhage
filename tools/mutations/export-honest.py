@@ -25,7 +25,7 @@ MUTATIONS = [
  ("an entry that matched a deposit reads as both", "source: newest.source === \"deposit\" ? \"deposit\" : \"entered\"", "source: newest.source"),
  ("an extra month needs only the usual", ".filter(([, n]) => n > usual)", ".filter(([, n]) => n >= usual)"),
  ("the year ahead is shorter", "const to = toLocalISO(new Date(y, mo + 11, 0));", "const to = toLocalISO(new Date(y, mo + 9, 0));"),
- ("entering a paycheck again adds a line", "const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));", "const kept = (history || []).slice();"),
+ ("entering a paycheck again adds a line", "const kept = (history || []).filter((p) => !(p && entry && samePeriod(p)));", "const kept = (history || []).slice();"),
  ("Enter Paycheck adds a line each time", "const history = recordPaycheckEntry(await readJSON(this.app, FILES.paycheckHistory, []), { date: periodStartStr, amount: paycheckAmount, alreadyDeposited, nextPaydayStr });", "const history = [...(await readJSON(this.app, FILES.paycheckHistory, [])), { date: periodStartStr, amount: paycheckAmount, alreadyDeposited, nextPaydayStr }];"),
  ("a one-charge subscription isn't noted", "if (s.cadenceSource === \"assumed\") flags.push({ kind: \"one charge\" });", ""),
  ("any credit counts", "t.date >= s.latestDate && (subscriptionGroupKey", "true && (subscriptionGroupKey"),

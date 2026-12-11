@@ -4053,6 +4053,12 @@ function currentPeriodStart(schedule, onDateStr) {
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
 }
+function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
+  const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
+  if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
+  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  return trueStart;
+}
 function resolvePaySchedule(settings, transactions) {
   const saved = settings && settings.paySchedule;
   if (saved && saved.cadence && saved.anchor_date) return saved;
@@ -4125,7 +4131,8 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
 var PAYCHECK_MATCH_DAYS = 3;
 var PAYCHECK_AVERAGE_COUNT = 6;
 function recordPaycheckEntry(history, entry) {
-  const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));
+  const samePeriod = (p) => p.date === entry.date || !!entry.nextPaydayStr && p.nextPaydayStr === entry.nextPaydayStr;
+  const kept = (history || []).filter((p) => !(p && entry && samePeriod(p)));
   kept.push(entry);
   return kept;
 }
@@ -10460,12 +10467,10 @@ var Recalculation = class {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    if (schedForStart) {
-      const trueStart = currentPeriodStart(schedForStart, todayLocal());
-      if (trueStart && trueStart !== todayStr && trueStart <= todayLocal()) {
-        todayStr = trueStart;
-        this.lastPaycheckInputs.periodStartStr = trueStart;
-      }
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    if (repaired !== todayStr) {
+      todayStr = repaired;
+      this.lastPaycheckInputs.periodStartStr = repaired;
     }
     const fixedExpenses = await readJSON(this.app, FILES.fixedExpenses, []);
     const installmentDebts = await readJSON(this.app, FILES.installmentDebts, []);
@@ -10560,9 +10565,9 @@ var Recalculation = class {
     const todayStr = todayLocal();
     const { nextPaydayStr } = saved.inputs;
     if (!nextPaydayStr || todayStr >= nextPaydayStr) {
-      const schedule = this.settings.paySchedule;
-      const rolledNext = schedule ? nextPaydayFrom(schedule, todayStr) : null;
-      const rolledStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
+      const schedule2 = this.settings.paySchedule;
+      const rolledNext = schedule2 ? nextPaydayFrom(schedule2, todayStr) : null;
+      const rolledStart = schedule2 ? currentPeriodStart(schedule2, todayStr) : null;
       if (rolledNext && rolledStart) {
         const accounts = await readJSON(this.app, FILES.accounts, []);
         const checking = cashAccount(accounts);
@@ -10586,7 +10591,10 @@ var Recalculation = class {
       this.expiredPeriod = { nextPaydayStr };
       return false;
     }
-    this.lastPaycheckInputs = saved.inputs;
+    const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
+    const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
   }

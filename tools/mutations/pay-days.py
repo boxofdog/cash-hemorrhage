@@ -1,6 +1,6 @@
 # Mutations for twice-a-month paydays on any two days.
 # Run: python3 tools/mutate.py tools/mutations/pay-days.py
-TESTS = ["test-pay-days.js"]
+TESTS = ["test-pay-days.js", "test-export-health.js"]
 
 MUTATIONS = [
  ("days ignored", "return days.length === 2 ? days : [1, 15];", "return [1, 15];"),
@@ -22,4 +22,13 @@ MUTATIONS = [
  ("monthly start: not held to the month's end", "prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));", "prev.setDate(anchorDay);"),
  ("monthly start: two months back", "const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);", "const prev = new Date(d.getFullYear(), d.getMonth() - 2, 1);"),
  ("monthly start: the next payday itself", "  return toLocalISO(prev);\n}", "  return toLocalISO(d);\n}"),
+ # Repairing a saved start: in the saved period only, at load and recalculate.
+ ("repair: on payday takes the next period's start", "  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;\n", ""),
+ ("repair: the payday itself counts as inside", "trueStart >= nextPaydayStr) return savedStart;", "trueStart > nextPaydayStr) return savedStart;"),
+ # Equivalent: currentPeriodStart never returns a date after the one asked
+ # about (section 8's sweep), so this guard is only a safety net.
+ ("_repair: takes a start still to come (equivalent)", "if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;", "if (!trueStart || trueStart === savedStart) return savedStart;"),
+ ("load doesn't repair", "this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;", "this.lastPaycheckInputs = saved.inputs;"),
+ ("recalculate doesn't repair", "const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());", "const repaired = todayStr;"),
+ ("paycheck history: same period by date only", "(!!entry.nextPaydayStr && p.nextPaydayStr === entry.nextPaydayStr)", "false"),
 ]

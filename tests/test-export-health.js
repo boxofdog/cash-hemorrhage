@@ -84,6 +84,11 @@ console.log("\n2. Each paycheck once");
   check("the same period's line is replaced, other periods kept", after.map((p) => [p.date, p.amount]), [["2026-10-23", 1500], ["2026-11-06", 1475]]);
   check("a new period is added", H.recordPaycheckEntry(after, { date: "2026-11-20", amount: 1480 }).length, 3);
   check("and the old list isn't changed", history.length, 3);
+  // A period whose start was saved wrong (older date arithmetic) still ends on
+  // the same payday: entering it again replaces that line too.
+  const moved = H.recordPaycheckEntry([{ date: "2026-03-03", amount: 1600, nextPaydayStr: "2026-03-31" }, { date: "2026-01-28", amount: 1600, nextPaydayStr: "2026-02-28" }],
+    { date: "2026-02-28", amount: 1650, nextPaydayStr: "2026-03-31" });
+  check("the same period under a moved start is replaced, not doubled", moved.map((p) => [p.date, p.amount]), [["2026-01-28", 1600], ["2026-02-28", 1650]]);
 
   // Through Enter Paycheck.
   const store = { [F.transactions]: "[]", [F.accounts]: JSON.stringify([{ id: "chk", type: "checking", institution: "Bank", current_balance: 900 }]), [F.rules]: "[]" };
