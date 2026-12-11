@@ -55,12 +55,13 @@ class PaycheckCommands {
         // Its start is put right first, the way the dashboard would: one that
         // went stale this session (a schedule set or changed in Settings) would
         // make the running period look closed, and offer its allowance now and
-        // again when it really ends.
+        // again when it really ends. Only by a saved schedule: a detected one is
+        // a guess, and taking a real period for the running one loses its sweep.
         let closingPeriod = this.lastPaycheckInputs;
         const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
-        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : null;
+        const fixedStart = closingPeriod && sched && !sched.inferred ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : closingStart;
         if (closingPeriod && fixedStart !== closingStart) {
-          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr);
+          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr, sched);
           closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
         }
         // Left at the prefilled figure, it's still the account's balance, with

@@ -36,8 +36,10 @@ MUTATIONS = [
  ("load ignores a detected schedule", "const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));", "const schedule = this.settings.paySchedule;"),
  # Enter Paycheck puts the closing period's start right before comparing.
  ("repair: splits a period at a payday inside it", "  if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;\n", ""),
- ("Enter Paycheck compares a stale start", "const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : null;", "const fixedStart = closingStart;"),
+ ("Enter Paycheck compares a stale start", "const fixedStart = closingPeriod && sched && !sched.inferred ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : closingStart;", "const fixedStart = closingStart;"),
  # A repaired period's history line moves with its start.
+ ("a detected schedule moves history lines", "    if (!schedule || schedule.inferred) return;\n    const history = await readJSON(this.app, FILES.paycheckHistory, []);", "    const history = await readJSON(this.app, FILES.paycheckHistory, []);"),
+ ("Enter Paycheck normalizes by a detected schedule", "closingPeriod && sched && !sched.inferred ? repairedPeriodStart(", "closingPeriod && sched ? repairedPeriodStart("),
  ("the history line doesn't move with the start", "const moved = redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr);", "const moved = history;"),
  ("re-dating moves any line of that date", "(!p.nextPaydayStr || !nextPaydayStr || p.nextPaydayStr === nextPaydayStr)", "true"),
  ("re-dating keeps the duplicate", "  if (list.some((p) => p && p.date === toDate)) return list.filter((p) => !isOld(p));\n", ""),

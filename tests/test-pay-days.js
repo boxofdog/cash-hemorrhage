@@ -280,6 +280,7 @@ console.log("\n7. The setting");
       await settle();
     };
     const M31 = { cadence: "monthly", anchor_date: "2026-01-31" };
+    const pay = (id, date) => ({ id, date, amount: 1600, account_id: "Checking", resolved_category: "Paycheck", merchant_raw: "ACME PAYROLL" });
     // What the old code left on Feb 28's payday: "Mar 31 minus a month" = Mar 3.
     const oldVault = () => ({
       [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
@@ -355,7 +356,6 @@ console.log("\n7. The setting");
       // No schedule in Settings, one detected from Paycheck deposits: loading
       // still puts a stale start right, and moves its history line with it.
       pin("2026-04-08");
-      const pay = (id, date) => ({ id, date, amount: 1600, account_id: "Checking", resolved_category: "Paycheck", merchant_raw: "ACME PAYROLL" });
       app = makeApp({
         [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
         [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: "2026-04-05", nextPaydayStr: "2026-04-17" }, savedAt: "2026-04-05" },
@@ -365,7 +365,9 @@ console.log("\n7. The setting");
       p = makePlugin(app, null);
       await p.loadActivePeriod();
       check("a detected schedule: the start is put right on load", p.lastPaycheckInputs.periodStartStr, "2026-04-03");
-      check("and the period's history line moves with it", read(app, F.paycheckHistory).map((h) => h.date), ["2026-04-03"]);
+      // A detected schedule is a guess that can shift as deposits arrive; a line
+      // moved on a wrong guess can be replaced by the next paycheck's.
+      check("but no history line is moved on a detected schedule's say-so", read(app, F.paycheckHistory).map((h) => h.date), ["2026-04-05"]);
 
       // A start that isn't a payday (entered before any schedule was set, so the
       // entry date) still keeps the ending period on payday and the day after.
@@ -407,6 +409,23 @@ console.log("\n7. The setting");
       check("paid on May 8 after all: both paychecks on record", read(app, F.paycheckHistory).map((h) => [h.date, h.amount]), [["2026-04-24", 1600], ["2026-05-08", 1600]]);
       // Labelled with the period's own recorded end, as a closing period always is.
       check("and the period it closed is offered", offers, ["2026-04-24→2026-05-22 $300"]);
+
+      // Enter Paycheck doesn't let a detected schedule (a guess) fold a period
+      // you entered into the running one: its leftover is still offered.
+      offers.length = 0;
+      pin("2026-03-27");
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+        [F.transactions]: []
+      });
+      p = makePlugin(app, null);
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-04-10" });
+      app._store[F.transactions] = JSON.stringify([pay("d1", "2026-03-06"), pay("d2", "2026-03-20"), pay("d3", "2026-04-03")]);
+      pin("2026-04-05");
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 3600, alreadyDeposited: true, nextPaydayStr: "2026-04-17" });
+      check("a detected schedule doesn't fold your Mar 27 period into the running one", offers, ["2026-03-27→2026-04-10 $300"]);
+      check("and both paychecks stay on record", read(app, F.paycheckHistory).map((h) => h.date), ["2026-03-27", "2026-04-03"]);
 
       // Open overnight into payday, then a sync or an edit recalculates: the
       // ending period keeps its start and allowance, and Enter Paycheck then
