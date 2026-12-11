@@ -206,6 +206,26 @@ console.log("\n7. The setting");
     check("a right one stays", R(M31, "2026-02-28", "2026-03-31", "2026-03-10"), "2026-02-28");
     check("an entry-date start is moved back to payday", R(B, "2026-03-25", "2026-04-03", "2026-03-27"), "2026-03-20");
     check("no schedule: the saved start stands", R(null, "2026-03-25", "2026-04-03", "2026-03-27"), "2026-03-25");
+    check("an early start (Mar 30 for a Mar 31 payday) is moved forward too", R(M31, "2026-03-30", "2026-04-30", "2026-04-10"), "2026-03-31");
+    // A start that is a real payday is right. A later payday inside the period
+    // means a later next payday was given on purpose.
+    const SM = { cadence: "semimonthly", anchor_date: "2026-01-15", days: [15, 31] };
+    check("a typed later payday (Aug 17 for a Saturday Aug 15): not split at the 15th", R(SM, "2026-07-31", "2026-08-17", "2026-08-15"), "2026-07-31");
+    check("a skipped check typed (next payday May 22): not split at May 8", R({ cadence: "biweekly", anchor_date: "2026-04-24" }, "2026-04-24", "2026-05-22", "2026-05-08"), "2026-04-24");
+    // None of the old arithmetic's wrong starts is a payday, so all still get put right.
+    let oldWrong = 0, unrepaired = 0;
+    const OLD = require("./harness-for.js")(require("./paths.js").BASELINES + "/main.modular-before.js");
+    for (const day of [29, 30, 31]) {
+      const sched = { cadence: "monthly", anchor_date: `2026-01-${day}` };
+      for (let d = "2026-01-01"; d <= "2028-12-31"; d = H.addDays(d, 1)) {
+        const o = OLD.currentPeriodStart(sched, d);
+        const n = H.currentPeriodStart(sched, d);
+        if (o === n) continue;
+        oldWrong++;
+        if (R(sched, o, H.nextPaydayFrom(sched, d), d) !== n) unrepaired++;
+      }
+    }
+    check(`every one of the old arithmetic's ${oldWrong} wrong starts is put right`, [oldWrong > 1000, unrepaired], [true, 0]);
     // On payday the schedule's start is today, the next period's: taking it
     // would empty the period that's ending, and its sweep with it.
     check("on payday the ending period keeps its start", [R(B, "2026-03-20", "2026-04-17", "2026-04-17"), R(M31, "2026-03-31", "2026-04-30", "2026-04-30")], ["2026-03-20", "2026-03-31"]);
@@ -305,6 +325,88 @@ console.log("\n7. The setting");
       p.settings.paySchedule = { cadence: "semimonthly", anchor_date: "2026-04-01", days: [1, 15] };
       await p.recalculate();
       check("a schedule changed mid-period moves the start at the next recalculation", p.lastPaycheckInputs.periodStartStr, "2026-04-01");
+      p.settings.paySchedule = { cadence: "weekly", anchor_date: "2026-04-03" };
+      await p.recalculate();
+      check("to today's payday on the new schedule, wherever the old start was", p.lastPaycheckInputs.periodStartStr, "2026-04-10");
+
+      // A schedule set in Settings mid-period (no recalculation follows), then
+      // the paycheck entered again: still the same period, not a closed one.
+      offers.length = 0;
+      pin("2026-04-08");
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+        [F.transactions]: []
+      });
+      p = makePlugin(app, null);
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-04-17" });
+      const BI = { cadence: "biweekly", anchor_date: "2026-04-03" };
+      p.settings.paySchedule = BI;
+      await enterPaycheck(p, { paycheckAmount: 1650, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-04-17" });
+      check("a schedule set mid-session, then the paycheck entered again: no sweep", offers, []);
+      check("and one history line, at the period's real start", read(app, F.paycheckHistory).map((h) => [h.date, h.amount]), [["2026-04-03", 1650]]);
+      pin("2026-04-17");
+      p = makePlugin(app, BI);
+      await p.loadActivePeriod();
+      await p.recalculate();
+      await settle();
+      check("when it ends, its allowance is offered once", offers, ["2026-04-03→2026-04-17 $300"]);
+
+      // No schedule in Settings, one detected from Paycheck deposits: loading
+      // still puts a stale start right, and moves its history line with it.
+      pin("2026-04-08");
+      const pay = (id, date) => ({ id, date, amount: 1600, account_id: "Checking", resolved_category: "Paycheck", merchant_raw: "ACME PAYROLL" });
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.activePeriod]: { inputs: { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, periodStartStr: "2026-04-05", nextPaydayStr: "2026-04-17" }, savedAt: "2026-04-05" },
+        [F.paycheckHistory]: [{ date: "2026-04-05", amount: 1600, alreadyDeposited: true, nextPaydayStr: "2026-04-17" }],
+        [F.transactions]: [pay("p1", "2026-03-06"), pay("p2", "2026-03-20"), pay("p3", "2026-04-03")]
+      });
+      p = makePlugin(app, null);
+      await p.loadActivePeriod();
+      check("a detected schedule: the start is put right on load", p.lastPaycheckInputs.periodStartStr, "2026-04-03");
+      check("and the period's history line moves with it", read(app, F.paycheckHistory).map((h) => h.date), ["2026-04-03"]);
+
+      // A start that isn't a payday (entered before any schedule was set, so the
+      // entry date) still keeps the ending period on payday and the day after.
+      offers.length = 0;
+      pin("2026-04-08");
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+        [F.transactions]: []
+      });
+      p = makePlugin(app, null);
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-04-17" });
+      pin("2026-04-17");
+      p.settings.paySchedule = BI;
+      await p.recalculate();
+      check("an entry-date start, schedule set on payday: the ending period stays", p.lastPaycheckInputs.periodStartStr, "2026-04-08");
+      pin("2026-04-18");
+      await p.recalculate();
+      check("and the day after", p.lastPaycheckInputs.periodStartStr, "2026-04-08");
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 3600, alreadyDeposited: true, nextPaydayStr: "2026-05-01" });
+      check("then Enter Paycheck offers its leftover", offers, ["2026-04-08→2026-04-17 $300"]);
+
+      // A skipped check typed on Apr 24 (next payday May 22), then paid on
+      // May 8 after all: two paychecks, and the first stretch's leftover offered.
+      offers.length = 0;
+      const BI24 = { cadence: "biweekly", anchor_date: "2026-04-24" };
+      pin("2026-04-24");
+      app = makeApp({
+        [F.accounts]: [{ id: "Checking", type: "checking", current_balance: 2000 }],
+        [F.savingsGoals]: [{ id: "g1", name: "Emergency", target_amount: 5000, saved_amount: 0 }],
+        [F.transactions]: []
+      });
+      p = makePlugin(app, BI24);
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: "2026-05-22" });
+      pin("2026-05-08");
+      await p.recalculate();
+      check("a skipped check typed: May 8 doesn't split the period", p.lastPaycheckInputs.periodStartStr, "2026-04-24");
+      await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 3600, alreadyDeposited: true, nextPaydayStr: "2026-05-22" });
+      check("paid on May 8 after all: both paychecks on record", read(app, F.paycheckHistory).map((h) => [h.date, h.amount]), [["2026-04-24", 1600], ["2026-05-08", 1600]]);
+      // Labelled with the period's own recorded end, as a closing period always is.
+      check("and the period it closed is offered", offers, ["2026-04-24→2026-05-22 $300"]);
 
       // Open overnight into payday, then a sync or an edit recalculates: the
       // ending period keeps its start and allowance, and Enter Paycheck then
@@ -327,6 +429,9 @@ console.log("\n7. The setting");
         pin(payday);
         await p.recalculate();
         check(`${label}: a recalculation on payday keeps the ending period and its allowance`, [p.lastPaycheckInputs.periodStartStr, p.lastResult && p.lastResult.effectiveBuffer], [start, 300]);
+        pin(H.addDays(payday, 1));
+        await p.recalculate();
+        check(`${label}: and so does one the day after, still in the same session`, p.lastPaycheckInputs.periodStartStr, start);
         await enterPaycheck(p, { paycheckAmount: 1600, checkingBalance: 2000, alreadyDeposited: true, nextPaydayStr: next });
         check(`${label}: and Enter Paycheck then offers its sweep`, offers, [`${start}→${payday} $300`]);
       }

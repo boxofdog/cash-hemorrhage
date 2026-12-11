@@ -15,13 +15,24 @@ const PAYCHECK_AVERAGE_COUNT = 6;
 // Records what was entered in Enter Paycheck. Entering a period's paycheck again
 // replaces its line instead of adding another for the same day.
 function recordPaycheckEntry(history, entry) {
-  // The same period is the same date, or the same next payday: a period whose
-  // start moved (older date arithmetic got some wrong) still ends on the same
-  // payday, and its line is replaced rather than joined by a second one.
-  const samePeriod = (p) => p.date === entry.date || (!!entry.nextPaydayStr && p.nextPaydayStr === entry.nextPaydayStr);
-  const kept = (history || []).filter((p) => !(p && entry && samePeriod(p)));
+  const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));
   kept.push(entry);
   return kept;
+}
+
+// A period's paycheck line is dated by the period's start. When that start is
+// put right (repairedPeriodStart), the line moves with it, so entering the
+// paycheck again replaces it instead of adding a second line for one period.
+// Only the line for that very period moves: dated the old start, and ending on
+// the same payday. If the period already has a line at the new start, the old
+// one is the duplicate and goes. Returns the same list when nothing changes.
+function redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr) {
+  const list = history || [];
+  if (!fromDate || !toDate || fromDate === toDate) return list;
+  const isOld = (p) => p && p.date === fromDate && (!p.nextPaydayStr || !nextPaydayStr || p.nextPaydayStr === nextPaydayStr);
+  if (!list.some(isOld)) return list;
+  if (list.some((p) => p && p.date === toDate)) return list.filter((p) => !isOld(p));
+  return list.map((p) => (isOld(p) ? Object.assign({}, p, { date: toDate }) : p));
 }
 
 // The paychecks on record, newest first, one line each. What you entered and the
@@ -134,5 +145,5 @@ function paycheckDepositCandidates(transactions, accounts, { schedule = null, to
 
 export {
   extraPaycheckMonths, findLatestPaycheck, mergedPaychecks, PAYCHECK_AVERAGE_COUNT,
-  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry
+  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry, redatePaycheckEntry
 };

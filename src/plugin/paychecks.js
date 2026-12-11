@@ -5,7 +5,7 @@ import { cashAccount } from "../budget/balance-source.js";
 import { classifyBufferSpending } from "../budget/buffer.js";
 import {
   currentPeriodStart, nextPaydayFrom, PAY_CADENCES, payCadenceLabel, paydaysBetween,
-  resolvePaySchedule
+  repairedPeriodStart, resolvePaySchedule
 } from "../budget/pay-schedule.js";
 import {
   findLatestPaycheck, paycheckDepositCandidates, recordPaycheckEntry
@@ -52,7 +52,17 @@ class PaycheckCommands {
         const periodStartStr = (sched && currentPeriodStart(sched, todayLocal())) || todayLocal();
         // Grab the outgoing period before it's replaced — its unspent allowance
         // is the sweep candidate, and it's unreachable once this is overwritten.
-        const closingPeriod = this.lastPaycheckInputs;
+        // Its start is put right first, the way the dashboard would: one that
+        // went stale this session (a schedule set or changed in Settings) would
+        // make the running period look closed, and offer its allowance now and
+        // again when it really ends.
+        let closingPeriod = this.lastPaycheckInputs;
+        const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
+        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : null;
+        if (closingPeriod && fixedStart !== closingStart) {
+          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr);
+          closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
+        }
         // Left at the prefilled figure, it's still the account's balance, with
         // the account's own stamp; typed over, it's newer than that, until the
         // next sync or balance update is newer still.

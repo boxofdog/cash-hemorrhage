@@ -3,6 +3,7 @@
 import { runAllocation } from "../budget/allocation.js";
 import { accountLabel, adoptCashBalance, cashAccount } from "../budget/balance-source.js";
 import { bufferAllocationStale, captureBufferAllocation } from "../budget/buffer.js";
+import { redatePaycheckEntry } from "../budget/paychecks.js";
 import { currentPeriodStart, nextPaydayFrom, repairedPeriodStart, resolvePaySchedule } from "../budget/pay-schedule.js";
 import { FILES, VIEW_TYPE } from "../core/constants.js";
 import { daysBetween, todayLocal } from "../core/dates.js";
@@ -54,6 +55,7 @@ class Recalculation {
     );
     const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
+      await this.movePeriodStart(todayStr, repaired, nextPaydayStr);
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
     }
@@ -229,9 +231,18 @@ class Recalculation {
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
     const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    if (repaired !== savedStart) await this.movePeriodStart(savedStart, repaired, nextPaydayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
+  }
+
+  // A period's start was put right: its paycheck line moves with it, so the
+  // history keeps one line per period.
+  async movePeriodStart(fromDate, toDate, nextPaydayStr) {
+    const history = await readJSON(this.app, FILES.paycheckHistory, []);
+    const moved = redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr);
+    if (moved !== history) await writeJSON(this.app, FILES.paycheckHistory, moved);
   }
 }
 

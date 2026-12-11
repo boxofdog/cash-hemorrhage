@@ -12,6 +12,10 @@
   edit on payday used to cut it short: the leftover allowance was never
   offered to your goals, and an automatic allowance dropped to $0. Now the
   period stays until you enter your paycheck, and its leftover is offered.
+- **Gave a later next payday than your schedule's?** For example, paid the
+  Monday after a weekend payday, or a skipped check. The period no longer
+  splits at the schedule's payday, so its leftover is still offered and both
+  paychecks stay on record.
 
 ### Changed
 

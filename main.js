@@ -4057,6 +4057,7 @@ function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
   if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
   if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;
   return trueStart;
 }
 function resolvePaySchedule(settings, transactions) {
@@ -4131,10 +4132,17 @@ function validateNextPayday(nextPaydayStr, todayStr = todayLocal()) {
 var PAYCHECK_MATCH_DAYS = 3;
 var PAYCHECK_AVERAGE_COUNT = 6;
 function recordPaycheckEntry(history, entry) {
-  const samePeriod = (p) => p.date === entry.date || !!entry.nextPaydayStr && p.nextPaydayStr === entry.nextPaydayStr;
-  const kept = (history || []).filter((p) => !(p && entry && samePeriod(p)));
+  const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));
   kept.push(entry);
   return kept;
+}
+function redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr) {
+  const list = history || [];
+  if (!fromDate || !toDate || fromDate === toDate) return list;
+  const isOld = (p) => p && p.date === fromDate && (!p.nextPaydayStr || !nextPaydayStr || p.nextPaydayStr === nextPaydayStr);
+  if (!list.some(isOld)) return list;
+  if (list.some((p) => p && p.date === toDate)) return list.filter((p) => !isOld(p));
+  return list.map((p) => isOld(p) ? Object.assign({}, p, { date: toDate }) : p);
 }
 function mergedPaychecks(entered, transactions, category = "Paycheck") {
   const byDate = /* @__PURE__ */ new Map();
@@ -7582,7 +7590,13 @@ var PaycheckCommands = class {
         const ledger = deposit && await this.labelPaycheckDeposit(deposit) || txs;
         const sched = resolvePaySchedule(this.settings, ledger);
         const periodStartStr = sched && currentPeriodStart(sched, todayLocal()) || todayLocal();
-        const closingPeriod = this.lastPaycheckInputs;
+        let closingPeriod = this.lastPaycheckInputs;
+        const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
+        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : null;
+        if (closingPeriod && fixedStart !== closingStart) {
+          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr);
+          closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
+        }
         const kept = checkingAcct && checkingAcct.current_balance != null && round2(Number(checkingAcct.current_balance)) === round2(Number(checkingBalance));
         this.lastPaycheckInputs = {
           paycheckAmount,
@@ -10469,6 +10483,7 @@ var Recalculation = class {
     );
     const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
+      await this.movePeriodStart(todayStr, repaired, nextPaydayStr);
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
     }
@@ -10594,9 +10609,17 @@ var Recalculation = class {
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
     const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
+    if (repaired !== savedStart) await this.movePeriodStart(savedStart, repaired, nextPaydayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
+  }
+  // A period's start was put right: its paycheck line moves with it, so the
+  // history keeps one line per period.
+  async movePeriodStart(fromDate, toDate, nextPaydayStr) {
+    const history = await readJSON(this.app, FILES.paycheckHistory, []);
+    const moved = redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr);
+    if (moved !== history) await writeJSON(this.app, FILES.paycheckHistory, moved);
   }
 };
 

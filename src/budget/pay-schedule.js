@@ -138,17 +138,23 @@ function currentPeriodStart(schedule, onDateStr) {
   return toLocalISO(prev);
 }
 
-// The start a saved pay period should have: the schedule's, when that differs
-// from the saved one, has already come, and still falls inside the saved
-// period. On payday itself the schedule's start is the next period's, and
-// taking it would empty the period that's ending (its allowance and its sweep
-// with it): ending it is for Enter Paycheck or the next load. A start saved
-// before it was derived from the schedule, or by older date arithmetic, is put
-// right this way.
+// The start a saved pay period should have. A stale start is put right: one
+// saved before starts were derived from the schedule (the day the paycheck was
+// entered), one from older date arithmetic, or one from a schedule since
+// changed. It becomes the schedule's, when that has already come and still
+// falls inside the saved period. Left alone:
+// - a start that is itself a payday on the schedule: a later payday inside the
+//   period means you gave a later next payday on purpose (paid the Monday
+//   after a weekend payday, a skipped check), and splitting the period there
+//   would lose its leftover and its paycheck line;
+// - on payday itself, the schedule's start is the next period's: taking it
+//   would empty the period that's ending. Ending it is for Enter Paycheck or
+//   the next load.
 function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
   if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
   if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;
   return trueStart;
 }
 

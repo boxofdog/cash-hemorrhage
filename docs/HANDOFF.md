@@ -104,6 +104,31 @@ all test data is synthetic.
 
 ## Open items and ideas
 
+Found by the independent reviews of the pay-period fixes. They're older than
+those fixes, and each needs a decision about how the plugin should behave
+before it can be fixed:
+
+- **A paycheck entered before its payday** (the deposit lands early, or pay
+  arrives the Friday before a weekend payday) is taken as this period's
+  paycheck entered again.
+  - What goes wrong: the ending period's leftover isn't offered, the
+    previous paycheck's history line is overwritten (same date), and an
+    automatic allowance is captured for about four weeks.
+  - What compounds it: entering it again on the real payday then offers the
+    merged period's leftover, counting days not yet lived. In auto mode
+    that's about $733 against a real $415.
+  - Why it got bigger: the old code offered $535 there and lost the second,
+    legitimate sweep; the payday fixes made that second sweep reachable.
+  - It needs a decision: should an early paycheck start the new period on the
+    day it's entered, or on the payday?
+- **A detected (not saved) pay schedule and a period that lapses before a
+  reload.** The roll on load uses only the saved schedule, so that period's
+  leftover is never offered. The fix could be rolling with the detected
+  schedule too, or asking to save it.
+- **No schedule at all.** Each period starts the day its paycheck is entered.
+  So a correction entered on another day adds a second history line, rather
+  than replacing the first, and the export counts both. It can't be told
+  apart from a real second paycheck (a bonus) without a schedule.
 - **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
   passing sinking-fund rows to the allocation, and only because a row it
   expects is missing (the "recalculate leaves them out" mutation).
