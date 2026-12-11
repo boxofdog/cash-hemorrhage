@@ -12,15 +12,9 @@
   edit on payday used to cut it short: the leftover allowance was never
   offered to your goals, and an automatic allowance dropped to $0. Now the
   period stays until you enter your paycheck, and its leftover is offered.
-- **Gave a later next payday than your schedule's?** For example, paid the
-  Monday after a weekend payday, or a skipped check. The period no longer
-  splits at the schedule's payday, so its leftover is still offered and both
-  paychecks stay on record.
 
 ### Changed
 
-- **Changing your pay schedule mid-period leaves the current period as you
-  entered it.** The new schedule starts with your next paycheck.
 - **Behind the scenes, the plugin's code was reorganised** so it's easier to
   keep correct. Apart from the fixes above, everything works as before, and
   you still install the same three files.

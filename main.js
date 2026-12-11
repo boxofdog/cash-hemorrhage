@@ -4053,13 +4053,10 @@ function currentPeriodStart(schedule, onDateStr) {
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
 }
-function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, otherPeriods = []) {
+function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
   if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
-  if (nextPaydayStr && nextPaydayFrom(schedule, todayStr) !== nextPaydayStr) return savedStart;
-  if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;
-  const inTheWay = ([from, to]) => from < savedStart && (to ? to > trueStart : from >= trueStart);
-  if (savedStart && trueStart < savedStart && (otherPeriods || []).some(inTheWay)) return savedStart;
+  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
   return trueStart;
 }
 function resolvePaySchedule(settings, transactions) {
@@ -7584,10 +7581,7 @@ var PaycheckCommands = class {
         const ledger = deposit && await this.labelPaycheckDeposit(deposit) || txs;
         const sched = resolvePaySchedule(this.settings, ledger);
         const periodStartStr = sched && currentPeriodStart(sched, todayLocal()) || todayLocal();
-        let closingPeriod = this.lastPaycheckInputs;
-        const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
-        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal(), await this.periodsOnRecord()) : closingStart;
-        if (closingPeriod && fixedStart !== closingStart) closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
+        const closingPeriod = this.lastPaycheckInputs;
         const kept = checkingAcct && checkingAcct.current_balance != null && round2(Number(checkingAcct.current_balance)) === round2(Number(checkingBalance));
         this.lastPaycheckInputs = {
           paycheckAmount,
@@ -10472,7 +10466,7 @@ var Recalculation = class {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal(), await this.periodsOnRecord());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
@@ -10572,8 +10566,7 @@ var Recalculation = class {
     if (!nextPaydayStr || todayStr >= nextPaydayStr) {
       const schedule2 = this.settings.paySchedule;
       const rolledNext = schedule2 ? nextPaydayFrom(schedule2, todayStr) : null;
-      const scheduledStart = schedule2 ? currentPeriodStart(schedule2, todayStr) : null;
-      const rolledStart = scheduledStart && nextPaydayStr && scheduledStart < nextPaydayStr ? nextPaydayStr : scheduledStart;
+      const rolledStart = schedule2 ? currentPeriodStart(schedule2, todayStr) : null;
       if (rolledNext && rolledStart) {
         const accounts = await readJSON(this.app, FILES.accounts, []);
         const checking = cashAccount(accounts);
@@ -10599,17 +10592,10 @@ var Recalculation = class {
     }
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, await this.periodsOnRecord());
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
-  }
-  // The pay periods on record, as [start, end): paychecks entered and sweeps
-  // offered. A start is never moved back into one of them.
-  async periodsOnRecord() {
-    const history = await readJSON(this.app, FILES.paycheckHistory, []);
-    const sweeps = await readJSON(this.app, FILES.bufferSweeps, []);
-    return history.filter((h) => h && h.date).map((h) => [h.date, h.nextPaydayStr || null]).concat(sweeps.filter((w) => w && w.period_start).map((w) => [w.period_start, w.period_end || null]));
   }
 };
 

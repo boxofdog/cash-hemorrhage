@@ -104,53 +104,66 @@ all test data is synthetic.
 
 ## Open items and ideas
 
-Found by the independent reviews of the pay-period fixes. They're older than
-those fixes, and each needs a decision about how the plugin should behave
-before it can be fixed:
+### Pay periods: decisions needed before more fixes
+
+The monthly-payday fix (29th–31st) went through four rounds of independent
+review. What shipped is the fix itself, plus two changes the reviews vetted:
+- the start repair doesn't move a period's start on or after its payday, so a
+  period left open into payday keeps its leftover;
+- a stale start is repaired when the plugin loads, not only on recalculate,
+  so Enter Paycheck can't mistake a running period for a closed one after
+  upgrading.
+
+Everything below is older than that fix. Rules to fix each case were tried:
+- moving or merging paycheck history lines to follow a corrected start;
+- repairing only "the schedule's current period";
+- leaving starts that are paydays alone;
+- folding periods in Enter Paycheck;
+- starting a rolled period where the last one ended.
+
+Each fixed its own case and broke another, and the third review caught real
+paychecks being deleted. They were all backed out. The underlying question
+is how a pay period should behave when you deviate from your schedule.
+Answer that first, then fix these together. Never move records to follow a
+repaired start.
 
 - **A period that closes before its recorded end.** This happens with a
   paycheck entered before its payday (the deposit lands early, pay arrives the
   Friday before a weekend payday), with being paid on a payday you'd typed as
   skipped, or with the next paycheck after a change of schedule.
   - What's offered: the period's whole allowance minus what's been spent so
-    far. With an automatic allowance, that includes days not yet lived, so
-    the suggestion can be too high. You see and can edit the amount before
-    anything moves.
-  - Example: entering the paycheck the day before payday, then again on
-    payday, offers about $733 in auto mode against a real $415.
-  - Why it shows up more now: the old code mostly lost these sweeps
-    altogether. Its start repair folded the period into the next one. The
-    pay-period fixes keep a period that starts on a real payday, so its
-    leftover is offered now. In a fuzz of 400 random lives: 7,572 days
-    covered by a sweep against 4,523 before, but 79 sweeps offered before
-    their period's recorded end against 48.
+    far. That includes days not yet lived, fully so in auto mode, so it can
+    over-suggest. You see and can edit the amount before anything moves.
+  - Example: entering the paycheck the day before payday and again on payday
+    offers about $733 in auto mode against a real $415. The old code offered
+    $535 and lost the second, legitimate sweep; the payday fix made that
+    second sweep reachable.
   - A paycheck entered before its payday is also taken as this period's
-    paycheck entered again, so the previous paycheck's history line is
-    overwritten (same date).
-  - It needs a decision: should a period that closes early be cut short at
-    the new period's start, with an automatic allowance prorated to the days
-    lived? And should an early paycheck start the new period on the day it's
-    entered, or on the payday?
-- **A schedule saved after periods were entered without one.** If a period
-  entered that way has ended, the next paycheck's period begins at the
-  schedule's start, which can fall before that end. A few days then belong to
-  both, and both leftovers count them. This happened in 2 of 1,000 fuzzed
-  lives; the old code lost the earlier leftover instead. Starting the new
-  period at the old one's end fixed it, but it also added duplicate history
-  lines (a re-entry after a typed next payday had passed started a new
-  period), so it was left out.
+    paycheck entered again, so the previous history line (same date) is
+    overwritten.
+  - Decision: should a period closed early be cut short at the new period's
+    start, with the allowance prorated? Should an early paycheck start the
+    new period on the day it's entered, or on the payday?
+- **A later next payday typed on purpose** (paid the Monday after a weekend
+  payday, a skipped check). A recalculation on the schedule's payday inside
+  the period cuts it there into a short stub: the allowance is given again,
+  and the leftover up to that day is never offered.
+- **A pay schedule set or changed mid-period.**
+  - The running period's start moves to the new schedule's at the next
+    recalculation.
+  - If Enter Paycheck runs before any recalculation, it compares the old start
+    with the new schedule's, takes the running period for a closed one, and
+    offers its allowance now and again when it ends.
+  - Entering the running period's paycheck again can date the new line on an
+    earlier paycheck's date and replace it.
 - **A detected (not saved) pay schedule and a period that lapses before a
   reload.** The roll on load uses only the saved schedule, so that period's
-  leftover is never offered. The fix could be rolling with the detected
-  schedule too, or asking to save it.
-- **A second history line for one period.** It appears when a paycheck is
-  entered again on a different date from the first entry: with no schedule
-  (each period starts the day its paycheck is entered), or after a stale
-  start was put right. The export then counts both lines. It can't be told
-  apart from a real second paycheck (a bonus) by the data. Re-dating or
-  merging lines to avoid it was tried during the pay-period fixes; the third
-  review showed it deleting real paychecks after a schedule change, so it was
-  taken out. A duplicate is the lesser harm.
+  leftover is never offered.
+- **A second history line for one period** when a paycheck is entered again
+  on another date: with no schedule (each period starts the day its paycheck
+  is entered), or once after upgrading, when a start the old arithmetic saved
+  was put right. The export counts both. It can't be told apart from a real
+  second paycheck (a bonus) by the data.
 - **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
   passing sinking-fund rows to the allocation, and only because a row it
   expects is missing (the "recalculate leaves them out" mutation).

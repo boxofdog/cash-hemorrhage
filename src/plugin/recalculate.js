@@ -52,7 +52,7 @@ class Recalculation {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal(), await this.periodsOnRecord());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
     if (repaired !== todayStr) {
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
@@ -191,11 +191,7 @@ class Recalculation {
       // started and ends, so roll it forward rather than blanking the dashboard.
       const schedule = this.settings.paySchedule;
       const rolledNext = schedule ? nextPaydayFrom(schedule, todayStr) : null;
-      // Periods follow one another. After a change of schedule, the new one's
-      // period can begin before the lapsed one ended, and counting those days
-      // in both would offer their allowance twice.
-      const scheduledStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
-      const rolledStart = scheduledStart && nextPaydayStr && scheduledStart < nextPaydayStr ? nextPaydayStr : scheduledStart;
+      const rolledStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
 
       if (rolledNext && rolledStart) {
         const accounts = await readJSON(this.app, FILES.accounts, []);
@@ -232,19 +228,10 @@ class Recalculation {
     // offer its allowance as a sweep, and then again when it really ends.
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, await this.periodsOnRecord());
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
-  }
-
-  // The pay periods on record, as [start, end): paychecks entered and sweeps
-  // offered. A start is never moved back into one of them.
-  async periodsOnRecord() {
-    const history = await readJSON(this.app, FILES.paycheckHistory, []);
-    const sweeps = await readJSON(this.app, FILES.bufferSweeps, []);
-    return history.filter((h) => h && h.date).map((h) => [h.date, h.nextPaydayStr || null])
-      .concat(sweeps.filter((w) => w && w.period_start).map((w) => [w.period_start, w.period_end || null]));
   }
 }
 
