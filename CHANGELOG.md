@@ -19,9 +19,11 @@
 
 ### Changed
 
-- **Nothing you'll notice.** The plugin's code was reorganised behind the
-  scenes so it's easier to keep correct. Every figure, screen and data file
-  works exactly as before, and you still install the same three files.
+- **Changing your pay schedule mid-period leaves the current period as you
+  entered it.** The new schedule starts with your next paycheck.
+- **Behind the scenes, the plugin's code was reorganised** so it's easier to
+  keep correct. Apart from the fixes above, everything works as before, and
+  you still install the same three files.
 
 ## 1.32.0
 

@@ -3,7 +3,6 @@
 import { runAllocation } from "../budget/allocation.js";
 import { accountLabel, adoptCashBalance, cashAccount } from "../budget/balance-source.js";
 import { bufferAllocationStale, captureBufferAllocation } from "../budget/buffer.js";
-import { redatePaycheckEntry } from "../budget/paychecks.js";
 import { currentPeriodStart, nextPaydayFrom, repairedPeriodStart, resolvePaySchedule } from "../budget/pay-schedule.js";
 import { FILES, VIEW_TYPE } from "../core/constants.js";
 import { daysBetween, todayLocal } from "../core/dates.js";
@@ -53,9 +52,8 @@ class Recalculation {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal(), await this.periodsOnRecord());
     if (repaired !== todayStr) {
-      await this.movePeriodStart(todayStr, repaired, nextPaydayStr, schedForStart);
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
     }
@@ -193,7 +191,11 @@ class Recalculation {
       // started and ends, so roll it forward rather than blanking the dashboard.
       const schedule = this.settings.paySchedule;
       const rolledNext = schedule ? nextPaydayFrom(schedule, todayStr) : null;
-      const rolledStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
+      // Periods follow one another. After a change of schedule, the new one's
+      // period can begin before the lapsed one ended, and counting those days
+      // in both would offer their allowance twice.
+      const scheduledStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
+      const rolledStart = scheduledStart && nextPaydayStr && scheduledStart < nextPaydayStr ? nextPaydayStr : scheduledStart;
 
       if (rolledNext && rolledStart) {
         const accounts = await readJSON(this.app, FILES.accounts, []);
@@ -230,23 +232,19 @@ class Recalculation {
     // offer its allowance as a sweep, and then again when it really ends.
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
-    if (repaired !== savedStart) await this.movePeriodStart(savedStart, repaired, nextPaydayStr, schedule);
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, await this.periodsOnRecord());
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
   }
 
-  // A period's start was put right: its paycheck line moves with it, so the
-  // history keeps one line per period. Only by a schedule you saved: one
-  // detected from deposits is a guess that can shift as deposits arrive, and a
-  // line moved on a wrong guess can be replaced by the next paycheck's, which
-  // loses a real paycheck. A duplicate line is the lesser harm.
-  async movePeriodStart(fromDate, toDate, nextPaydayStr, schedule) {
-    if (!schedule || schedule.inferred) return;
+  // The pay periods on record, as [start, end): paychecks entered and sweeps
+  // offered. A start is never moved back into one of them.
+  async periodsOnRecord() {
     const history = await readJSON(this.app, FILES.paycheckHistory, []);
-    const moved = redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr);
-    if (moved !== history) await writeJSON(this.app, FILES.paycheckHistory, moved);
+    const sweeps = await readJSON(this.app, FILES.bufferSweeps, []);
+    return history.filter((h) => h && h.date).map((h) => [h.date, h.nextPaydayStr || null])
+      .concat(sweeps.filter((w) => w && w.period_start).map((w) => [w.period_start, w.period_end || null]));
   }
 }
 

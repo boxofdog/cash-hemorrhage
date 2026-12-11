@@ -20,21 +20,6 @@ function recordPaycheckEntry(history, entry) {
   return kept;
 }
 
-// A period's paycheck line is dated by the period's start. When that start is
-// put right (repairedPeriodStart), the line moves with it, so entering the
-// paycheck again replaces it instead of adding a second line for one period.
-// Only the line for that very period moves: dated the old start, and ending on
-// the same payday. If the period already has a line at the new start, the old
-// one is the duplicate and goes. Returns the same list when nothing changes.
-function redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr) {
-  const list = history || [];
-  if (!fromDate || !toDate || fromDate === toDate) return list;
-  const isOld = (p) => p && p.date === fromDate && (!p.nextPaydayStr || !nextPaydayStr || p.nextPaydayStr === nextPaydayStr);
-  if (!list.some(isOld)) return list;
-  if (list.some((p) => p && p.date === toDate)) return list.filter((p) => !isOld(p));
-  return list.map((p) => (isOld(p) ? Object.assign({}, p, { date: toDate }) : p));
-}
-
 // The paychecks on record, newest first, one line each. What you entered and the
 // deposits filed as Paycheck are one paycheck when they're within
 // PAYCHECK_MATCH_DAYS of each other; the amount you entered stands, and the
@@ -145,5 +130,5 @@ function paycheckDepositCandidates(transactions, accounts, { schedule = null, to
 
 export {
   extraPaycheckMonths, findLatestPaycheck, mergedPaychecks, PAYCHECK_AVERAGE_COUNT,
-  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry, redatePaycheckEntry
+  PAYCHECK_MATCH_DAYS, paycheckDepositCandidates, recordPaycheckEntry
 };

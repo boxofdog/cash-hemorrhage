@@ -110,8 +110,8 @@ before it can be fixed:
 
 - **A period that closes before its recorded end.** This happens with a
   paycheck entered before its payday (the deposit lands early, pay arrives the
-  Friday before a weekend payday) or being paid on a payday you'd typed as
-  skipped.
+  Friday before a weekend payday), with being paid on a payday you'd typed as
+  skipped, or with the next paycheck after a change of schedule.
   - What's offered: the period's whole allowance minus what's been spent so
     far. With an automatic allowance, that includes days not yet lived, so
     the suggestion can be too high. You see and can edit the amount before
@@ -131,14 +131,26 @@ before it can be fixed:
     the new period's start, with an automatic allowance prorated to the days
     lived? And should an early paycheck start the new period on the day it's
     entered, or on the payday?
+- **A schedule saved after periods were entered without one.** If a period
+  entered that way has ended, the next paycheck's period begins at the
+  schedule's start, which can fall before that end. A few days then belong to
+  both, and both leftovers count them. This happened in 2 of 1,000 fuzzed
+  lives; the old code lost the earlier leftover instead. Starting the new
+  period at the old one's end fixed it, but it also added duplicate history
+  lines (a re-entry after a typed next payday had passed started a new
+  period), so it was left out.
 - **A detected (not saved) pay schedule and a period that lapses before a
   reload.** The roll on load uses only the saved schedule, so that period's
   leftover is never offered. The fix could be rolling with the detected
   schedule too, or asking to save it.
-- **No schedule at all.** Each period starts the day its paycheck is entered.
-  So a correction entered on another day adds a second history line, rather
-  than replacing the first, and the export counts both. It can't be told
-  apart from a real second paycheck (a bonus) without a schedule.
+- **A second history line for one period.** It appears when a paycheck is
+  entered again on a different date from the first entry: with no schedule
+  (each period starts the day its paycheck is entered), or after a stale
+  start was put right. The export then counts both lines. It can't be told
+  apart from a real second paycheck (a bonus) by the data. Re-dating or
+  merging lines to avoid it was tried during the pay-period fixes; the third
+  review showed it deleting real paychecks after a schedule change, so it was
+  taken out. A duplicate is the lesser harm.
 - **Test gap.** Only `test-sinking-sync.js` notices if `recalculate` stops
   passing sinking-fund rows to the allocation, and only because a row it
   expects is missing (the "recalculate leaves them out" mutation).

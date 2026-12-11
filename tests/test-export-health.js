@@ -90,15 +90,6 @@ console.log("\n2. Each paycheck once");
   const bonus = H.recordPaycheckEntry([{ date: "2026-04-01", amount: 1600, nextPaydayStr: "2026-04-15" }], { date: "2026-04-08", amount: 500, nextPaydayStr: "2026-04-15" });
   check("a second paycheck with the same next payday keeps its own line", bonus.map((p) => [p.date, p.amount]), [["2026-04-01", 1600], ["2026-04-08", 500]]);
 
-  // When a period's start is put right, its line moves with it.
-  const old = [{ date: "2026-01-28", amount: 1600, nextPaydayStr: "2026-02-28" }, { date: "2026-03-03", amount: 1600, nextPaydayStr: "2026-03-31" }];
-  const moved = H.redatePaycheckEntry(old, "2026-03-03", "2026-02-28", "2026-03-31");
-  check("a repaired period's line moves to its new start", moved.map((p) => [p.date, p.amount]), [["2026-01-28", 1600], ["2026-02-28", 1600]]);
-  check("so entering it again replaces it", H.recordPaycheckEntry(moved, { date: "2026-02-28", amount: 1650, nextPaydayStr: "2026-03-31" }).map((p) => [p.date, p.amount]), [["2026-01-28", 1600], ["2026-02-28", 1650]]);
-  check("only that period's line: another ending elsewhere stays put", H.redatePaycheckEntry(old, "2026-03-03", "2026-02-28", "2026-04-30"), old);
-  check("an old line without a next payday moves by its date", H.redatePaycheckEntry([{ date: "2026-03-03", amount: 1600 }], "2026-03-03", "2026-02-28", "2026-03-31").map((p) => p.date), ["2026-02-28"]);
-  check("if the new start already has a line, the old one is the duplicate", H.redatePaycheckEntry(old.concat([{ date: "2026-02-28", amount: 1650, nextPaydayStr: "2026-03-31" }]), "2026-03-03", "2026-02-28", "2026-03-31").map((p) => [p.date, p.amount]), [["2026-01-28", 1600], ["2026-02-28", 1650]]);
-  check("nothing to move: the same list back", H.redatePaycheckEntry(old, "2026-05-01", "2026-04-30", "2026-05-31") === old, true);
 
   // Through Enter Paycheck.
   const store = { [F.transactions]: "[]", [F.accounts]: JSON.stringify([{ id: "chk", type: "checking", institution: "Bank", current_balance: 900 }]), [F.rules]: "[]" };

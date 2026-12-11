@@ -4053,11 +4053,13 @@ function currentPeriodStart(schedule, onDateStr) {
   prev.setDate(dueDayInMonth(anchorDay, prev.getFullYear(), prev.getMonth()));
   return toLocalISO(prev);
 }
-function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
+function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, otherPeriods = []) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
   if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
-  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  if (nextPaydayStr && nextPaydayFrom(schedule, todayStr) !== nextPaydayStr) return savedStart;
   if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;
+  const inTheWay = ([from, to]) => from < savedStart && (to ? to > trueStart : from >= trueStart);
+  if (savedStart && trueStart < savedStart && (otherPeriods || []).some(inTheWay)) return savedStart;
   return trueStart;
 }
 function resolvePaySchedule(settings, transactions) {
@@ -4135,14 +4137,6 @@ function recordPaycheckEntry(history, entry) {
   const kept = (history || []).filter((p) => !(p && entry && p.date === entry.date));
   kept.push(entry);
   return kept;
-}
-function redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr) {
-  const list = history || [];
-  if (!fromDate || !toDate || fromDate === toDate) return list;
-  const isOld = (p) => p && p.date === fromDate && (!p.nextPaydayStr || !nextPaydayStr || p.nextPaydayStr === nextPaydayStr);
-  if (!list.some(isOld)) return list;
-  if (list.some((p) => p && p.date === toDate)) return list.filter((p) => !isOld(p));
-  return list.map((p) => isOld(p) ? Object.assign({}, p, { date: toDate }) : p);
 }
 function mergedPaychecks(entered, transactions, category = "Paycheck") {
   const byDate = /* @__PURE__ */ new Map();
@@ -7592,11 +7586,8 @@ var PaycheckCommands = class {
         const periodStartStr = sched && currentPeriodStart(sched, todayLocal()) || todayLocal();
         let closingPeriod = this.lastPaycheckInputs;
         const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
-        const fixedStart = closingPeriod && sched && !sched.inferred ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : closingStart;
-        if (closingPeriod && fixedStart !== closingStart) {
-          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr, sched);
-          closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
-        }
+        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal(), await this.periodsOnRecord()) : closingStart;
+        if (closingPeriod && fixedStart !== closingStart) closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
         const kept = checkingAcct && checkingAcct.current_balance != null && round2(Number(checkingAcct.current_balance)) === round2(Number(checkingBalance));
         this.lastPaycheckInputs = {
           paycheckAmount,
@@ -10481,9 +10472,8 @@ var Recalculation = class {
       this.settings,
       await readJSON(this.app, FILES.transactions, [])
     );
-    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal());
+    const repaired = repairedPeriodStart(schedForStart, todayStr, nextPaydayStr, todayLocal(), await this.periodsOnRecord());
     if (repaired !== todayStr) {
-      await this.movePeriodStart(todayStr, repaired, nextPaydayStr, schedForStart);
       todayStr = repaired;
       this.lastPaycheckInputs.periodStartStr = repaired;
     }
@@ -10582,7 +10572,8 @@ var Recalculation = class {
     if (!nextPaydayStr || todayStr >= nextPaydayStr) {
       const schedule2 = this.settings.paySchedule;
       const rolledNext = schedule2 ? nextPaydayFrom(schedule2, todayStr) : null;
-      const rolledStart = schedule2 ? currentPeriodStart(schedule2, todayStr) : null;
+      const scheduledStart = schedule2 ? currentPeriodStart(schedule2, todayStr) : null;
+      const rolledStart = scheduledStart && nextPaydayStr && scheduledStart < nextPaydayStr ? nextPaydayStr : scheduledStart;
       if (rolledNext && rolledStart) {
         const accounts = await readJSON(this.app, FILES.accounts, []);
         const checking = cashAccount(accounts);
@@ -10608,22 +10599,17 @@ var Recalculation = class {
     }
     const schedule = resolvePaySchedule(this.settings, await readJSON(this.app, FILES.transactions, []));
     const savedStart = saved.inputs.periodStartStr || saved.inputs.todayStr;
-    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr);
-    if (repaired !== savedStart) await this.movePeriodStart(savedStart, repaired, nextPaydayStr, schedule);
+    const repaired = repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, await this.periodsOnRecord());
     this.lastPaycheckInputs = repaired !== savedStart ? Object.assign({}, saved.inputs, { periodStartStr: repaired }) : saved.inputs;
     this.expiredPeriod = null;
     return true;
   }
-  // A period's start was put right: its paycheck line moves with it, so the
-  // history keeps one line per period. Only by a schedule you saved: one
-  // detected from deposits is a guess that can shift as deposits arrive, and a
-  // line moved on a wrong guess can be replaced by the next paycheck's, which
-  // loses a real paycheck. A duplicate line is the lesser harm.
-  async movePeriodStart(fromDate, toDate, nextPaydayStr, schedule) {
-    if (!schedule || schedule.inferred) return;
+  // The pay periods on record, as [start, end): paychecks entered and sweeps
+  // offered. A start is never moved back into one of them.
+  async periodsOnRecord() {
     const history = await readJSON(this.app, FILES.paycheckHistory, []);
-    const moved = redatePaycheckEntry(history, fromDate, toDate, nextPaydayStr);
-    if (moved !== history) await writeJSON(this.app, FILES.paycheckHistory, moved);
+    const sweeps = await readJSON(this.app, FILES.bufferSweeps, []);
+    return history.filter((h) => h && h.date).map((h) => [h.date, h.nextPaydayStr || null]).concat(sweeps.filter((w) => w && w.period_start).map((w) => [w.period_start, w.period_end || null]));
   }
 };
 

@@ -140,21 +140,31 @@ function currentPeriodStart(schedule, onDateStr) {
 
 // The start a saved pay period should have. A stale start is put right: one
 // saved before starts were derived from the schedule (the day the paycheck was
-// entered), one from older date arithmetic, or one from a schedule since
-// changed. It becomes the schedule's, when that has already come and still
-// falls inside the saved period. Left alone:
-// - a start that is itself a payday on the schedule: a later payday inside the
-//   period means you gave a later next payday on purpose (paid the Monday
-//   after a weekend payday, a skipped check), and splitting the period there
-//   would lose its leftover and its paycheck line;
-// - on payday itself, the schedule's start is the next period's: taking it
-//   would empty the period that's ending. Ending it is for Enter Paycheck or
-//   the next load.
-function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr) {
+// entered), or one from older date arithmetic. It becomes the schedule's start,
+// but only when the saved period is the schedule's current one: it ends on the
+// schedule's next payday, and its start isn't a payday itself. Everything else
+// is left as you entered it:
+// - a period that has ended, or ends today: on payday the schedule's start is
+//   the next period's, and ending this one is for Enter Paycheck or the next
+//   load (taking it here would empty the period, its leftover with it);
+// - a period whose next payday isn't the schedule's: you typed a later one
+//   (paid the Monday after a weekend payday, a skipped check), or entered it
+//   early, or changed your schedule since. It runs until your next paycheck;
+// - a start that is a payday: a later payday inside the period was skipped on
+//   purpose, and splitting the period there would lose its leftover;
+// - a move back into another period: `otherPeriods` are the [start, end) of
+//   periods on record (paychecks and sweeps). A stale start sits just after
+//   its own payday, with no other period in between; moving back into one
+//   (after a schedule was set or changed) would count its days twice.
+// Moving a start never changes your records; it only decides which days the
+// dashboard counts as this period's.
+function repairedPeriodStart(schedule, savedStart, nextPaydayStr, todayStr, otherPeriods = []) {
   const trueStart = schedule ? currentPeriodStart(schedule, todayStr) : null;
   if (!trueStart || trueStart === savedStart || trueStart > todayStr) return savedStart;
-  if (nextPaydayStr && trueStart >= nextPaydayStr) return savedStart;
+  if (nextPaydayStr && nextPaydayFrom(schedule, todayStr) !== nextPaydayStr) return savedStart;
   if (savedStart && nextPaydayFrom(schedule, addDays(savedStart, -1)) === savedStart) return savedStart;
+  const inTheWay = ([from, to]) => from < savedStart && (to ? to > trueStart : from >= trueStart);
+  if (savedStart && trueStart < savedStart && (otherPeriods || []).some(inTheWay)) return savedStart;
   return trueStart;
 }
 

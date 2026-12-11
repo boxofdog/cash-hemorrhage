@@ -52,18 +52,16 @@ class PaycheckCommands {
         const periodStartStr = (sched && currentPeriodStart(sched, todayLocal())) || todayLocal();
         // Grab the outgoing period before it's replaced — its unspent allowance
         // is the sweep candidate, and it's unreachable once this is overwritten.
-        // Its start is put right first, the way the dashboard would: one that
-        // went stale this session (a schedule set or changed in Settings) would
-        // make the running period look closed, and offer its allowance now and
-        // again when it really ends. Only by a saved schedule: a detected one is
-        // a guess, and taking a real period for the running one loses its sweep.
+        // Its start is put right first, by the same rule the dashboard uses: a
+        // start that went stale this session (a schedule set in Settings after
+        // the paycheck was entered) would make the running period look closed,
+        // and offer its allowance now and again when it really ends. The rule
+        // only moves the start of the schedule's current period, so a period
+        // that ended, or that you entered differently, still closes.
         let closingPeriod = this.lastPaycheckInputs;
         const closingStart = closingPeriod ? closingPeriod.periodStartStr || closingPeriod.todayStr : null;
-        const fixedStart = closingPeriod && sched && !sched.inferred ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal()) : closingStart;
-        if (closingPeriod && fixedStart !== closingStart) {
-          await this.movePeriodStart(closingStart, fixedStart, closingPeriod.nextPaydayStr, sched);
-          closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
-        }
+        const fixedStart = closingPeriod ? repairedPeriodStart(sched, closingStart, closingPeriod.nextPaydayStr, todayLocal(), await this.periodsOnRecord()) : closingStart;
+        if (closingPeriod && fixedStart !== closingStart) closingPeriod = Object.assign({}, closingPeriod, { periodStartStr: fixedStart });
         // Left at the prefilled figure, it's still the account's balance, with
         // the account's own stamp; typed over, it's newer than that, until the
         // next sync or balance update is newer still.
