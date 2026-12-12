@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.33.0 (unreleased)
+## 1.33.0
 
 ### Added
 
@@ -33,6 +33,8 @@
   you still install the same three files.
 
 ## 1.32.0
+
+Never released on its own: these changes arrive with 1.33.0.
 
 ### Added
 - **Sinking funds, for bills like rent.** Give it an amount and a due day of the
